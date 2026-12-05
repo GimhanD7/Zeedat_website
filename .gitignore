@@ -1,0 +1,22 @@
+# Local credentials and environment
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+# Dependencies and generated output
+node_modules/
+.npm-cache/
+dist/
+vendor/
+coverage/
+*.log
+# Local editor / operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+# Local database exports
+*.sql.gz
+*.dump

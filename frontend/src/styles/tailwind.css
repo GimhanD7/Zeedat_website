@@ -1,0 +1,43 @@
+/*
+ * Tailwind CSS v4 entry. Utilities are prefixed (`tw:flex`, `tw:gap-4`) so they
+ * cannot collide with the existing unprefixed site classes such as `.container`.
+ * Preflight (Tailwind's reset) is intentionally not imported; global.css owns
+ * base styles. The theme only exposes ZEEDAT tokens from tokens.css.
+ * Import this file AFTER global.css in every entry point.
+ */
+@import 'tailwindcss/theme.css' layer(theme) prefix(tw);
+/* Unlayered and loaded after global.css on purpose: unlayered component CSS would
+   otherwise always beat layered utilities, so a tw: class must come last to win. */
+@import 'tailwindcss/utilities.css' prefix(tw);
+
+@theme inline {
+  --color-*: initial;
+  --color-black: var(--color-black);
+  --color-carbon: var(--color-carbon);
+  --color-yellow: var(--color-yellow);
+  --color-amber: var(--color-amber);
+  --color-orange: var(--color-orange);
+  --color-white: var(--color-white);
+  --color-pearl: var(--color-pearl);
+  --color-silver: var(--color-silver);
+  --color-muted: var(--color-text-muted);
+  --color-border: var(--color-border);
+
+  --font-*: initial;
+  --font-heading: var(--font-heading);
+  --font-body: var(--font-body);
+
+  --radius-*: initial;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
+
+  --breakpoint-*: initial;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
