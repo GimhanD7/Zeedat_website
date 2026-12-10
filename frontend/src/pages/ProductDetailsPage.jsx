@@ -1,83 +1,229 @@
-import { useEffect, useState } from 'react';
-import Icon from '../components/Icon.jsx';
-import ProductCard from '../components/ProductCard.jsx';
-import ProductImageViewer from '../components/ProductImageViewer.jsx';
-import { products } from '../services/catalog.js';
-import { getProductDetails } from '../services/productDetails.js';
-import '../styles/product-details.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ArrowRight, Info } from 'lucide-react';
+import { Breadcrumbs, Button, Container, EmptyState, ErrorState, Skeleton, SkeletonText } from '../components/ui/index.js';
+import ProductGallery from '../components/product/ProductGallery.jsx';
+import PurchasePanel from '../components/product/PurchasePanel.jsx';
+import ProductRail from '../components/product/ProductRail.jsx';
+import SpecificationTable from '../components/product/SpecificationTable.jsx';
+import StickyPurchaseBar from '../components/product/StickyPurchaseBar.jsx';
+import { addProductToCart, toggleCompare, toggleWishlist, useCompared, useWishlisted } from '../components/catalogue/productActions.js';
+import { currentWhatsApp } from '../services/companyService.js';
+import { PURCHASE_POLICIES } from '../config/productDetail.js';
+import useProductDetail from '../hooks/useProductDetail.js';
+import useProducts from '../hooks/useProducts.js';
+import { useRecentlyViewedStore } from '../store/recentlyViewedStore.js';
+import { buildSpecGroups } from '../utils/productSpecs.js';
+import { cartHref, categoryHref, homeHref, infoHref, productHref, shopHref } from '../utils/routes.js';
+import { defaultVariant, findVariant, findVariantById, isVariantPurchasable, selectionOf, variantLabel } from '../utils/variants.js';
+import { whatsappInquiryHref } from '../utils/whatsapp.js';
+import '../styles/catalogue.css';
+import '../styles/product.css';
 
-export default function ProductDetailsPage({ product, onCategory }) {
-  const [imageOpen, setImageOpen] = useState(false);
+const SITE_TITLE = 'ZEEDAT — Connecting You, Always.';
+const routerPath = href => href.replace(/^#/, '');
+
+function scrollToSection(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+  target.focus({ preventScroll: true });
+}
+
+/** Route element for #/products/:productSlug (React Router). Keyed by slug in App. */
+export default function ProductDetailsPage({ slug }) {
+  const { status, product, related, accessories, retry } = useProductDetail(slug);
+
   useEffect(() => {
-    document.title = product ? `${product.name} | ZEEDAT` : 'Product not found | ZEEDAT';
-    return () => { document.title = 'ZEEDAT — Connecting You, Always.'; };
-  }, [product]);
+    if (status === 'ready') document.title = `${product.name} | ZEEDAT`;
+    else if (status === 'not-found') document.title = `Product not found | ZEEDAT`;
+    return () => { document.title = SITE_TITLE; };
+  }, [status, product]);
 
-  if (!product) return <section className="container section product-not-found">
-    <p className="eyebrow">LET’S FIND YOUR NEXT UPGRADE</p>
-    <h1 id="product-title" tabIndex={-1}>This product isn’t here.</h1>
-    <p>The link may be incorrect, or the product may no longer be available.</p>
-    <a href="#collection" className="button button--yellow" onClick={() => onCategory('All tech')}>Explore the collection</a>
-  </section>;
+  if (status === 'loading') return <ProductSkeleton />;
+  if (status === 'error') {
+    return <Container className="pd-state"><ErrorState title="We couldn’t load this product" actions={<Button onClick={retry}>Try again</Button>}>Check your connection and try again.</ErrorState></Container>;
+  }
+  if (status === 'not-found') {
+    return (
+      <Container className="pd-state">
+        <h1 className="zd-visually-hidden" id="product-title" tabIndex={-1}>Product not found</h1>
+        <EmptyState headingLevel={2} title="This product isn’t here" actions={<Button href={shopHref()}>Browse all products</Button>}>
+          The link may be incorrect, or the product may no longer be listed.
+        </EmptyState>
+      </Container>
+    );
+  }
+  return <ProductView product={product} related={related} accessories={accessories} />;
+}
 
-  const details = getProductDetails(product);
-  const related = products.filter(item => item.id !== product.id).slice(0, 3);
-  function goToSection(id) {
-    const target = document.getElementById(id);
-    target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-    target?.focus({ preventScroll: true });
+function ProductView({ product, related, accessories }) {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [quantity, setQuantity] = useState(1);
+  const [stickyVisible, setStickyVisible] = useState(false);
+  const actionsRef = useRef(null);
+  const wishlisted = useWishlisted(product.id);
+  const compared = useCompared(product.id);
+  const recentIds = useRecentlyViewedStore(state => state.productIds);
+  // Snapshot of what was viewed before this product, taken once per page.
+  const [previouslyViewed] = useState(() => recentIds.filter(id => id !== product.id));
+
+  const requested = params.get('variant');
+  const fallback = defaultVariant(product);
+  const variant = findVariantById(product, requested) || fallback;
+  const selection = selectionOf(variant);
+  const orderable = isVariantPurchasable(variant);
+  const optionLabel = variantLabel(product, variant);
+  const specGroups = useMemo(() => buildSpecGroups(product, variant), [product, variant]);
+  const recent = useProducts(previouslyViewed).products.slice(0, 4);
+  const pageUrl = `${window.location.origin}${window.location.pathname}${productHref(product.slug, { variant: variant.id === fallback?.id ? undefined : variant.id })}`;
+  const whatsappHref = whatsappInquiryHref({ number: currentWhatsApp(), product, variantLabel: optionLabel, sku: variant.sku, url: pageUrl });
+
+  // Record the visit; drop an unknown ?variant= so the URL always names a real option.
+  useEffect(() => { useRecentlyViewedStore.getState().record(product.id); }, [product.id]);
+  useEffect(() => {
+    if (requested && !findVariantById(product, requested)) setParams({}, { replace: true });
+  }, [requested, product, setParams]);
+  // Content arrives after the route change, so focus the title once it exists.
+  useEffect(() => { document.getElementById('product-title')?.focus({ preventScroll: true }); }, []);
+
+  // Show the sticky bar once the purchase actions have scrolled above the viewport
+  // (under the sticky header). A scroll listener, not IntersectionObserver: a fast
+  // fling can jump the actions from below to above the viewport without an
+  // intersection change, which would leave the bar hidden.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const element = actionsRef.current;
+      const header = document.querySelector('.zd-header')?.getBoundingClientRect().bottom || 0;
+      if (element) setStickyVisible(element.getBoundingClientRect().bottom < header);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
+  }, []);
+
+  function select(nextSelection) {
+    const next = findVariant(product, nextSelection);
+    if (!next) return;
+    setParams(next.id === fallback?.id ? {} : { variant: next.id }, { replace: true, preventScrollReset: true });
+  }
+  const add = () => addProductToCart(product, { variant, quantity });
+  function buyNow() {
+    if (addProductToCart(product, { variant, quantity, silent: true })) navigate(routerPath(cartHref()));
   }
 
-  return <div className="product-page">
-    <div className="container">
-      <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <a href="#">Home</a><span aria-hidden="true">/</span>
-        <a href="#collection" onClick={() => onCategory(product.category)}>{product.category}</a><span aria-hidden="true">/</span>
-        <span aria-current="page">{product.name}</span>
-      </nav>
-      <section className="product-intro" aria-labelledby="product-title">
-        <div className="product-gallery">
-          <button className={`product-main-image product-main-image--${product.id}`} onClick={() => setImageOpen(true)} aria-label={`Enlarge image of ${product.name}`}>
-            <img src={product.image} alt={product.alt} fetchPriority="high" width="900" height="900" />
-            <span className="enlarge-label"><Icon name="plus" size={18} /> Explore the image</span>
-          </button>
-          <p className="gallery-caption"><span>CONCEPT SERIES / {product.category.toUpperCase()}</span><span>1 image</span></p>
-        </div>
-        <div className="product-summary">
-          <p className="eyebrow">{product.tag}</p>
-          <h1 id="product-title" tabIndex={-1}>{product.name}<span>.</span></h1>
-          <p className="product-lead">{product.description}</p>
-          <div className="finish-row"><span className="finish-swatch" /><span>Illustrated finish <strong>{product.finish}</strong></span></div>
-          <div className="product-commercial"><div><span>Price</span><strong>{details.price ?? 'To be confirmed'}</strong></div><div><span>Availability</span><strong>{details.availability ?? 'Not yet listed'}</strong></div></div>
-          <p className="product-disclosure">You’re exploring a concept product. Final models, specifications, pricing, and stock will be confirmed before ordering opens.</p>
-          <div className="product-primary-actions"><button className="button button--yellow" onClick={() => goToSection('product-specifications')}>Explore specifications</button><a className="text-link text-link--dark" href="#collection" onClick={() => onCategory(product.category)}>Browse {product.category.toLowerCase()}</a></div>
-          <div className="product-summary-note"><Icon name="search" size={18} /><span>Take a closer look. Find what fits your everyday.</span></div>
-        </div>
-      </section>
-      <nav className="product-section-nav" aria-label="Product information sections">
-        <button onClick={() => goToSection('product-overview')}>Overview</button>
-        <button onClick={() => goToSection('product-specifications')}>Specifications</button>
-        <button onClick={() => goToSection('product-support')}>Delivery & support</button>
-      </nav>
-      <section className="product-information" aria-labelledby="product-overview">
-        <div><p className="eyebrow">THE BIG PICTURE</p><h2 id="product-overview" tabIndex={-1}>Made for your<br />kind of everyday.</h2></div>
-        <div><p className="overview-copy">{product.description}</p><ul className="product-highlights">{details.highlights.map((highlight, index) => <li key={highlight}><span aria-hidden="true">0{index + 1}</span>{highlight}</li>)}</ul></div>
-      </section>
-      <section className="product-information" aria-labelledby="product-specifications">
-        <div><p className="eyebrow">THE DETAILS MATTER</p><h2 id="product-specifications" tabIndex={-1}>A closer look.</h2><p className="information-note">Verified technical details will appear here when the real product is added.</p></div>
-        <table className="specification-table"><caption className="sr-only">Specifications for {product.name}</caption><tbody>{details.specifications.map(spec => <tr key={spec.label}><th scope="row">{spec.label}</th><td>{spec.value ?? 'To be confirmed'}</td></tr>)}</tbody></table>
-      </section>
-      <section className="product-information" aria-labelledby="product-support">
-        <div><p className="eyebrow">BEFORE YOU DECIDE</p><h2 id="product-support" tabIndex={-1}>Good to know.</h2></div>
-        <div className="faq-list">
-          <details><summary>Delivery & store collection<Icon name="plus" /></summary><p>Delivery areas, charges, estimated times, and store collection options have not been confirmed. They will be displayed before customers can place an order.</p></details>
-          <details><summary>Warranty & returns<Icon name="plus" /></summary><p>Warranty coverage and return terms depend on the confirmed product. No warranty duration or return promise is offered for this concept listing.</p></details>
-          <details><summary>What’s included?<Icon name="plus" /></summary><p>Package contents and accessories will be listed with the verified model. Illustrative images do not confirm what will be included.</p></details>
-          <details><summary>Need help with your current device?<Icon name="plus" /></summary><p>Explore <a className="inline-link" href="#care">ZEEDAT Care</a> for the service preview. Booking and contact options are not available yet.</p></details>
-        </div>
-      </section>
-      <section className="related-products" aria-labelledby="related-title"><div className="section-heading"><div><p className="eyebrow">KEEP EXPLORING</p><h2 id="related-title">More for your everyday.</h2></div><a href="#collection" className="text-link text-link--dark" onClick={() => onCategory('All tech')}>View all tech</a></div><div className="product-grid">{related.map(item => <ProductCard key={item.id} product={item} />)}</div></section>
+  const crumbs = [
+    { label: 'Home', href: homeHref() },
+    { label: 'Shop', href: shopHref() },
+    { label: product.category, href: categoryHref(product.categorySlug) },
+    ...(product.subcategoryLabel ? [{ label: product.subcategoryLabel, href: categoryHref(product.categorySlug, product.subcategory) }] : []),
+    { label: product.name },
+  ];
+  const sections = [
+    { id: 'product-description', label: 'Description' },
+    { id: 'product-specifications', label: 'Specifications' },
+    { id: 'product-warranty', label: 'Warranty' },
+    { id: 'product-delivery', label: 'Delivery' },
+  ];
+
+  return (
+    <div className="pd-page zd-tone-light">
+      <Container>
+        <Breadcrumbs items={crumbs} className="pd-breadcrumbs" />
+        {product.isSample && (
+          <p className="ct-notice pd-notice"><Info size={18} aria-hidden="true" />
+            <span><strong>Sample product.</strong> The name, brand, price, options, stock and images are placeholders for testing the store, not a ZEEDAT listing.</span>
+          </p>
+        )}
+
+        <section className="pd-hero" aria-labelledby="product-title">
+          <div className="pd-hero__media"><ProductGallery items={product.gallery} productName={product.name} /></div>
+          <div className="pd-hero__summary">
+            <PurchasePanel ref={actionsRef} product={product} variant={variant} selection={selection} onSelect={select}
+              quantity={quantity} onQuantity={setQuantity} orderable={orderable} onAdd={add} onBuyNow={buyNow}
+              wishlisted={wishlisted} onWishlist={() => toggleWishlist(product, { variant })}
+              compared={compared} onCompare={() => toggleCompare(product)} whatsappHref={whatsappHref} onShowSection={scrollToSection} />
+          </div>
+        </section>
+
+        <nav className="pd-sections" aria-label="Product information">
+          <ul>{sections.map(section => <li key={section.id}><button type="button" onClick={() => scrollToSection(section.id)}>{section.label}</button></li>)}</ul>
+        </nav>
+
+        <section className="pd-info" aria-labelledby="product-description">
+          <h2 className="pd-info__title" id="product-description" tabIndex={-1}>Description</h2>
+          <div className="pd-info__body">
+            <p className="pd-description">{product.description}</p>
+            {product.highlights.length > 0 && (
+              <>
+                <h3 className="pd-info__subtitle">Key details</h3>
+                <ul className="pd-highlights">{product.highlights.map(item => <li key={item}>{item}</li>)}</ul>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="pd-info" aria-labelledby="product-specifications">
+          <h2 className="pd-info__title" id="product-specifications" tabIndex={-1}>Specifications</h2>
+          <div className="pd-info__body">
+            {optionLabel && <p className="pd-info__note">Shown for the selected option: <strong>{optionLabel}</strong></p>}
+            <SpecificationTable groups={specGroups} caption={`Specifications for ${product.name}${optionLabel ? `, ${optionLabel}` : ''}`} />
+          </div>
+        </section>
+
+        <section className="pd-info" aria-labelledby="product-warranty">
+          <h2 className="pd-info__title" id="product-warranty" tabIndex={-1}>Warranty</h2>
+          <div className="pd-info__body">
+            {product.warranty
+              ? <p>{product.warranty}</p>
+              : <p className="pd-pending">Warranty coverage for this product is to be confirmed. It will be shown here once ZEEDAT confirms it.</p>}
+            <a className="zd-link pd-info__link" href={infoHref(PURCHASE_POLICIES.warrantyInfoSlug)}>Warranty information <ArrowRight size={16} aria-hidden="true" /></a>
+          </div>
+        </section>
+
+        <section className="pd-info" aria-labelledby="product-delivery">
+          <h2 className="pd-info__title" id="product-delivery" tabIndex={-1}>Delivery</h2>
+          <div className="pd-info__body">
+            {PURCHASE_POLICIES.delivery
+              ? <p>{PURCHASE_POLICIES.delivery}</p>
+              : <p className="pd-pending">Delivery areas, charges and times are to be confirmed. They will be shown before checkout opens.</p>}
+            <a className="zd-link pd-info__link" href={infoHref(PURCHASE_POLICIES.deliveryInfoSlug)}>Delivery information <ArrowRight size={16} aria-hidden="true" /></a>
+          </div>
+        </section>
+
+        <ProductRail id="rail-accessories" eyebrow="Pair it with" title="Compatible accessories" products={accessories} />
+        <ProductRail id="rail-related" eyebrow={`More ${product.category.toLowerCase()}`} title="Related products" products={related}
+          action={<a className="zd-link" href={categoryHref(product.categorySlug)}>View all <ArrowRight size={16} aria-hidden="true" /></a>} />
+        <ProductRail id="rail-recent" title="Recently viewed" products={recent} />
+      </Container>
+
+      {stickyVisible && <StickyPurchaseBar product={product} variant={variant} optionLabel={optionLabel} orderable={orderable} onAdd={add} />}
     </div>
-    {imageOpen && <ProductImageViewer product={product} onClose={() => setImageOpen(false)} />}
-  </div>;
+  );
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="pd-page" aria-busy="true">
+      <Container>
+        <p className="zd-visually-hidden" role="status">Loading product</p>
+        <div className="pd-hero pd-hero--loading">
+          <div className="pd-hero__media"><Skeleton className="pd-skeleton__media" /></div>
+          <div className="pd-hero__summary">
+            <Skeleton variant="text" width="40%" />
+            <Skeleton height="3rem" width="85%" />
+            <Skeleton variant="text" width="30%" />
+            <SkeletonText lines={3} />
+            <Skeleton height="3.5rem" />
+          </div>
+        </div>
+      </Container>
+    </div>
+  );
 }

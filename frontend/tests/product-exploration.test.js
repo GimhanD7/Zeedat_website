@@ -1,14 +1,17 @@
+// Product detail routes (Module 05). The legacy concept-product tests were
+// replaced when the product page moved to the sample catalogue.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { products, filterProducts } from '../src/services/catalog.js';
-import { getProductDetails } from '../src/services/productDetails.js';
+import { sampleProducts } from '../src/mocks/products.js';
 import { productHref, readProductRoute } from '../src/utils/productRoute.js';
 
-test('every catalog product has a unique, refreshable detail route', () => {
-  assert.equal(new Set(products.map(item => item.id)).size, products.length);
-  for (const product of products) {
-    assert.deepEqual(readProductRoute(productHref(product.id)), { type: 'product', id: product.id });
+test('every sample product has a unique, refreshable detail route', () => {
+  assert.equal(new Set(sampleProducts.map(item => item.slug)).size, sampleProducts.length, 'slugs are unique');
+  for (const product of sampleProducts) {
+    assert.deepEqual(readProductRoute(productHref(product.slug)), { type: 'product', slug: product.slug, variant: null });
   }
+  const variant = sampleProducts[0].variants[1].id;
+  assert.deepEqual(readProductRoute(productHref(sampleProducts[0].slug, { variant })), { type: 'product', slug: sampleProducts[0].slug, variant });
 });
 
 test('home anchors remain separate from detail routes; invalid paths fail safely', () => {
@@ -18,22 +21,5 @@ test('home anchors remain separate from detail routes; invalid paths fail safely
   for (const hash of ['#/products/', '#/products/%ZZ', '#/products/phone/extra', '#/unknown']) {
     assert.deepEqual(readProductRoute(hash), { type: 'not-found' });
   }
-  assert.equal(readProductRoute('#/products/missing').id, 'missing');
-});
-
-test('unverified product facts remain unknown across all categories', () => {
-  for (const product of products) {
-    const detail = getProductDetails(product);
-    assert.equal(detail.price, null);
-    assert.equal(detail.availability, null);
-    assert.ok(detail.specifications.length > 0);
-    assert.ok(detail.specifications.every(spec => spec.value === null));
-  }
-});
-
-test('catalog filtering combines search and category without changing the source', () => {
-  assert.equal(filterProducts(products, 'Audio', ' BLACK ').length, 1);
-  assert.equal(filterProducts(products, 'Computers', 'headphone').length, 0);
-  assert.equal(filterProducts(products, 'All tech', 'not-a-product').length, 0);
-  assert.equal(filterProducts(products, 'All tech', '').length, products.length);
+  assert.equal(readProductRoute('#/products/missing').slug, 'missing');
 });

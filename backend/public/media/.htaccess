@@ -1,0 +1,13 @@
+# Uploaded images: never run or list anything here.
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .phar .cgi .pl .py
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<FilesMatch "\.(?!(jpg|png|webp)$)[^.]+$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options nosniff
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

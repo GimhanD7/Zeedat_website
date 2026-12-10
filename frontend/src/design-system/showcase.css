@@ -59,3 +59,8 @@ body { background: var(--color-surface); }
 .ds-price-table__row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); }
 .ds-inline-dark { padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); }
 .ds-focus-demo .zd-field { min-width: 220px; }
+
+.ds-figure { display: grid; gap: var(--space-2); margin: 0; }
+.ds-figure__media { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); }
+.ds-accent-stage { display: flex; align-items: center; justify-content: space-around; gap: var(--space-4); padding: var(--space-6); border-radius: var(--radius-lg); }
+.ds-accent { width: 64px; height: 160px; }

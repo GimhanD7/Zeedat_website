@@ -1,0 +1,6 @@
+Require all granted
+Options -Indexes
+RewriteEngine On
+# Uploaded images are served as files. Everything else goes to the front controller.
+RewriteRule ^media/ - [L]
+RewriteRule ^ index.php [QSA,L]

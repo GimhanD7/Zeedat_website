@@ -1,0 +1,28 @@
+# ZEEDAT production settings.
+# 1. Rename this file to  .env  (it stays in zeedat-app/backend).
+# 2. Replace every value that says CHANGE_ME.
+# 3. Set its permissions to 0600. Never send this file to anyone.
+
+APP_ENV=production
+APP_URL=https://CHANGE_ME_DOMAIN
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=CHANGE_ME
+DB_USERNAME=CHANGE_ME
+DB_PASSWORD="CHANGE_ME"
+
+# Public images. Use the website's real folder if it is not public_html.
+MEDIA_PATH=/home/CHANGE_ME_CPANEL_USER/public_html/media
+# Private files (repair photos). Never inside the website's folder.
+STORAGE_PATH=/home/CHANGE_ME_CPANEL_USER/zeedat-app/backend/storage
+
+# Password-reset emails. Create this address in cPanel > Email Accounts first.
+MAIL_DRIVER=mail
+MAIL_FROM=no-reply@CHANGE_ME_DOMAIN
+
+SESSION_DAYS=7
+SESSION_REMEMBER_DAYS=30
+STAFF_IDLE_MINUTES=30
+STAFF_MAX_HOURS=12
+COOKIE_SECURE=

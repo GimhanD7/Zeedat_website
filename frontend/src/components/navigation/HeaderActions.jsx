@@ -1,7 +1,7 @@
 import { Heart, ShoppingBag } from 'lucide-react';
 import { selectCartCount, useCartStore } from '../../store/cartStore.js';
 import { selectWishlistCount, useWishlistStore } from '../../store/wishlistStore.js';
-import { cartHref, wishlistHref } from '../../utils/routes.js';
+import { wishlistHref } from '../../utils/routes.js';
 
 function CountBadge({ count }) {
   if (!count) return null;
@@ -21,10 +21,12 @@ export function WishlistLink({ className = 'zd-header__action' }) {
 
 export function CartLink({ className = 'zd-header__action' }) {
   const count = useCartStore(selectCartCount);
+  const open = useCartStore(state => state.openDrawer);
+  const expanded = useCartStore(state => state.drawerOpen);
   return (
-    <a className={className} href={cartHref()} aria-label={itemsLabel('Cart', count)}>
+    <button type="button" className={className} onClick={open} aria-haspopup="dialog" aria-expanded={expanded} aria-label={itemsLabel('Cart', count)}>
       <ShoppingBag size={22} aria-hidden="true" /><CountBadge count={count} />
-    </a>
+    </button>
   );
 }
 

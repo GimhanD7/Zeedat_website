@@ -1,0 +1,78 @@
+{
+  "/images/audio.png": {
+    "width": 1254,
+    "height": 1254,
+    "variants": [
+      {
+        "src": "/images/optimized/audio-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/audio-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/images/optimized/audio-1254.webp",
+        "width": 1254
+      }
+    ]
+  },
+  "/images/gaming.png": {
+    "width": 1254,
+    "height": 1254,
+    "variants": [
+      {
+        "src": "/images/optimized/gaming-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/gaming-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/images/optimized/gaming-1254.webp",
+        "width": 1254
+      }
+    ]
+  },
+  "/images/laptop.png": {
+    "width": 1254,
+    "height": 1254,
+    "variants": [
+      {
+        "src": "/images/optimized/laptop-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/laptop-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/images/optimized/laptop-1254.webp",
+        "width": 1254
+      }
+    ]
+  },
+  "/images/phone-hero.png": {
+    "width": 1536,
+    "height": 1024,
+    "variants": [
+      {
+        "src": "/images/optimized/phone-hero-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/phone-hero-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/images/optimized/phone-hero-1440.webp",
+        "width": 1440
+      },
+      {
+        "src": "/images/optimized/phone-hero-1536.webp",
+        "width": 1536
+      }
+    ]
+  }
+}

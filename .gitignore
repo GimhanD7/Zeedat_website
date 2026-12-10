@@ -9,6 +9,7 @@
 node_modules/
 .npm-cache/
 dist/
+/release/
 vendor/
 coverage/
 *.log
@@ -20,3 +21,9 @@ Thumbs.db
 # Local database exports
 *.sql.gz
 *.dump
+
+# Uploaded files and private storage
+backend/storage/*
+!backend/storage/.htaccess
+backend/public/media/*
+!backend/public/media/.htaccess

@@ -22,9 +22,9 @@ export default function PlaceholderPage({ route }) {
           <Heading as="h1" size="h1" id="page-title" tabIndex={-1}>{title}</Heading>
         </div>
         {page ? (
-          <EmptyState icon={<Construction size={28} />} title="This page is on its way" headingLevel={2}
+          <EmptyState icon={<Construction size={28} />} title={page.notice?.title || 'This page is on its way'} headingLevel={2}
             actions={<Button href={homeHref()} variant="secondary">Back to home</Button>}>
-            We’re still building this part of the ZEEDAT store. Navigation works today; products, prices and accounts will appear here in later releases.
+            {page.notice?.text || 'We’re still building this part of the ZEEDAT store. Navigation works today; products, prices and accounts will appear here in later releases.'}
           </EmptyState>
         ) : (
           <EmptyState icon={<SearchX size={28} />} title="We couldn’t find that page" headingLevel={2}

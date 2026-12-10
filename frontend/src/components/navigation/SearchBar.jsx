@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, History, LoaderCircle, Package, Search, Tag, X } from 'lucide-react';
 import { navCategories } from '../../config/navigation.js';
-import { getSearchSuggestions, SEARCH_USES_SAMPLE_DATA } from '../../services/searchService.js';
+import { getSearchSuggestions } from '../../services/searchService.js';
+import { useSiteStore } from '../../store/siteStore.js';
 import { useRecentSearchStore } from '../../store/recentSearchStore.js';
 import { categoryHref, searchHref } from '../../utils/routes.js';
 import { MIN_QUERY_LENGTH, normalize } from '../../utils/searchSuggestions.js';
@@ -37,6 +38,7 @@ export default function SearchBar({ variant = 'popover', autoFocus = false, onNa
   const [activeIndex, setActiveIndex] = useState(-1);
   const [status, setStatus] = useState('idle');
   const [results, setResults] = useState(null);
+  const isSample = useSiteStore(state => state.isSample);
   const recent = useRecentSearchStore(state => state.terms);
   const addRecent = useRecentSearchStore(state => state.add);
   const clearRecent = useRecentSearchStore(state => state.clear);
@@ -67,7 +69,7 @@ export default function SearchBar({ variant = 'popover', autoFocus = false, onNa
     if (!searching) {
       const list = [];
       if (recent.length) list.push({ id: 'recent', title: 'Recent searches', clearable: true, options: recent.map(term => ({ kind: 'recent', id: `r-${term}`, label: term, term, href: searchHref(term) })) });
-      list.push({ id: 'browse', title: 'Browse departments', options: navCategories.map(category => ({ kind: 'department', id: `d-${category.slug}`, label: category.label, icon: category.icon, href: categoryHref(category.slug) })) });
+      list.push({ id: 'browse', title: 'Browse categories', options: navCategories.map(category => ({ kind: 'department', id: `d-${category.slug}`, label: category.label, icon: category.icon, href: categoryHref(category.slug) })) });
       return list;
     }
     const list = [{ id: 'query', title: null, options: [{ kind: 'query', id: 'q', label: trimmed, term: trimmed, href: searchHref(trimmed) }] }];
@@ -201,7 +203,7 @@ export default function SearchBar({ variant = 'popover', autoFocus = false, onNa
         {searching && status === 'loading' && !results && <p className="zd-search-bar__state"><LoaderCircle className="zd-spin" size={16} aria-hidden="true" /> Finding suggestions…</p>}
         {searching && status === 'ready' && suggestionCount === 0 && <p className="zd-search-bar__state">No quick matches for “{trimmed}”. Press Enter to search everything.</p>}
         {searching && status === 'error' && <p className="zd-search-bar__state">Suggestions are unavailable right now. Press Enter to search.</p>}
-        {SEARCH_USES_SAMPLE_DATA && searching && <p className="zd-search-bar__note">Preview suggestions use sample data.</p>}
+        {isSample && searching && <p className="zd-search-bar__note">Suggestions come from the sample catalogue.</p>}
       </div>
     </div>
   );

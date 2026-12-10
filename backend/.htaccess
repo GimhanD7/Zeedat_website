@@ -1,0 +1,2 @@
+# Only backend/public may ever be reached from the web.
+Require all denied

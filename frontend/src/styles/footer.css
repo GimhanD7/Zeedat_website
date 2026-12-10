@@ -1,0 +1,37 @@
+/* ZEEDAT site footer (Module 03). Tokens only; imported by global.css. */
+.zd-footer { position: relative; overflow: hidden; padding-block: var(--space-16) var(--space-8); border-top: 1px solid var(--color-border-inverse); }
+.zd-footer__slash { position: absolute; top: 0; right: 4%; width: clamp(120px, 18vw, 260px); height: 100%; opacity: 0.22; pointer-events: none; }
+.zd-footer > .zd-container { position: relative; }
+
+.zd-footer__top { display: grid; gap: var(--space-12); padding-bottom: var(--space-12); }
+.zd-footer__logo { display: inline-block; }
+.zd-footer .zd-footer__logo img { width: 88px; height: 88px; }
+.zd-footer__tagline { margin: var(--space-6) 0 var(--space-2); font-family: var(--font-heading); font-size: var(--text-h3); font-weight: var(--weight-semibold); line-height: var(--leading-heading); text-transform: uppercase; }
+.zd-footer__statement { margin: 0; max-width: 34ch; color: var(--color-text-inverse-muted); font-size: var(--text-sm); }
+
+.zd-footer__contact { display: grid; justify-items: start; gap: var(--space-3); margin-top: var(--space-6); font-size: var(--text-sm); color: var(--color-text-inverse-muted); }
+.zd-footer__contact p { margin: 0; max-width: 34ch; }
+.zd-footer__contact ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.zd-footer__contact li a { display: inline-flex; align-items: center; min-height: 36px; color: var(--color-text-inverse); overflow-wrap: anywhere; }
+
+.zd-footer__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10) var(--grid-gap); }
+.zd-footer__heading { margin: 0 0 var(--space-3); font-family: var(--font-body); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--color-text-inverse-muted); }
+.zd-footer__column ul { margin: 0; padding: 0; list-style: none; }
+.zd-footer__column a { display: inline-flex; align-items: center; min-height: 36px; font-size: var(--text-sm); color: var(--color-text-inverse); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; transition: text-decoration-color var(--duration-fast) var(--ease-standard); }
+.zd-footer__column a:hover { text-decoration-color: var(--color-yellow); }
+
+.zd-footer__bottom { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--color-border-inverse); font-size: var(--text-xs); color: var(--color-text-inverse-muted); }
+.zd-footer__bottom p { margin: 0; }
+.zd-footer__legal { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); margin: 0; padding: 0; list-style: none; }
+.zd-footer__legal a { display: inline-flex; align-items: center; min-height: 36px; color: var(--color-text-inverse); text-decoration: underline; text-underline-offset: 0.3em; }
+.zd-footer__notice { flex: 1 1 28rem; max-width: 70ch; }
+.zd-footer__top-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: 0; background: none; border: 0; color: var(--color-text-inverse); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; }
+.zd-footer__top-link:hover { text-decoration-color: var(--color-yellow); }
+
+@media (min-width: 768px) {
+  .zd-footer__columns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .zd-footer { padding-top: var(--space-20); }
+  .zd-footer__top { grid-template-columns: 4fr 8fr; gap: var(--grid-gap); }
+}

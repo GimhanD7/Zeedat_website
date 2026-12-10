@@ -1,7 +1,9 @@
 /*
- * Storefront navigation structure. PROPOSED taxonomy for the five agreed
- * departments; confirm sub-categories against the real catalogue before launch.
- * This is site structure, not inventory: it makes no stock or price claims.
+ * Storefront taxonomy: the eight catalogue categories agreed for Module 04,
+ * used by the mega menu, mobile menu, search, footer and catalogue pages.
+ * Sub-category groups are PROPOSED; confirm them against the real catalogue
+ * before launch. This is site structure, not inventory: it makes no stock or
+ * price claims. A category without a concept image shows a type-only panel.
  */
 import { slugify } from '../utils/slug.js';
 
@@ -15,48 +17,70 @@ export const navCategories = [
       group('Shop by need', ['Camera-focused phones', 'Gaming phones', 'Long battery life', 'Compact phones', '5G phones']),
       group('Shop by budget', ['Entry level', 'Mid-range', 'Flagship']),
     ],
-    feature: { eyebrow: 'Smartphones', title: 'Find the phone that fits your day.', image: '/images/phone-hero.png', alt: 'Illustrative graphite smartphones', position: '68% 50%' },
+    feature: { eyebrow: 'Smartphones', title: 'Find the phone that fits your day.', image: '/images/phone-hero.png', position: '68% 50%' },
   },
   {
-    slug: 'computers', label: 'Computers', icon: 'laptop',
+    slug: 'laptops', label: 'Laptops', icon: 'laptop',
     groups: [
-      group('Laptops', ['Everyday laptops', 'Business laptops', 'Gaming laptops', '2-in-1 laptops', 'MacBook']),
-      group('Desktops', ['Desktop PCs', 'All-in-one PCs', 'Gaming desktops', 'Mini PCs', 'Workstations']),
-      group('Tablets', ['Android tablets', 'iPad', 'Windows tablets']),
-      group('PC components', ['Processors', 'Graphics cards', 'Memory (RAM)', 'SSDs & hard drives', 'Motherboards', 'Power supplies', 'Cases & cooling']),
+      group('By use', ['Everyday laptops', 'Business laptops', 'Gaming laptops', 'Creator laptops']),
+      group('By design', ['2-in-1 laptops', 'Thin & light laptops', 'MacBook']),
+      group('By screen size', ['13 to 14 inch', '15 to 16 inch', '17 inch and larger']),
     ],
-    feature: { eyebrow: 'Computers', title: 'Laptops, desktops and the parts to build your own.', image: '/images/laptop.png', alt: 'Illustrative graphite laptop', position: '50% 50%' },
+    feature: { eyebrow: 'Laptops', title: 'A workspace that goes where you do.', image: '/images/laptop.png', position: '50% 50%' },
   },
   {
-    slug: 'mobile-accessories', label: 'Mobile Accessories', icon: 'headphones',
+    slug: 'desktop-computers', label: 'Desktop Computers', icon: 'monitor',
+    groups: [
+      group('Desktops', ['Desktop PCs', 'All-in-one PCs', 'Gaming desktops', 'Mini PCs', 'Workstations']),
+      group('PC components', ['Processors', 'Graphics cards', 'Memory (RAM)', 'Motherboards', 'Power supplies', 'Cases & cooling']),
+      group('Software', ['Operating systems', 'Office software', 'Security software']),
+    ],
+    feature: { eyebrow: 'Desktop computers', title: 'Desktops, all-in-ones and the parts to build your own.' },
+  },
+  {
+    slug: 'mobile-accessories', label: 'Mobile Accessories', icon: 'plug',
     groups: [
       group('Protection', ['Cases & covers', 'Screen protectors', 'Camera lens protectors']),
       group('Power', ['Chargers & adapters', 'Cables', 'Power banks', 'Wireless chargers', 'Car chargers']),
-      group('Audio', ['Wireless earbuds', 'Headphones', 'Neckbands', 'Bluetooth speakers']),
-      group('Wearables & more', ['Smartwatches', 'Fitness bands', 'Phone holders & mounts', 'Memory cards', 'Tripods & gimbals']),
+      group('Wearables & more', ['Smartwatches', 'Fitness bands', 'Phone holders & mounts', 'Tripods & gimbals']),
     ],
-    feature: { eyebrow: 'Mobile accessories', title: 'Protect, power and personalise your phone.', image: '/images/audio.png', alt: 'Illustrative over-ear headphones', position: '50% 50%' },
+    feature: { eyebrow: 'Mobile accessories', title: 'Protect, power and personalise your phone.' },
   },
   {
     slug: 'computer-accessories', label: 'Computer Accessories', icon: 'keyboard',
     groups: [
       group('Input devices', ['Keyboards', 'Mice', 'Keyboard & mouse sets', 'Drawing tablets']),
       group('Displays & video', ['Monitors', 'Webcams', 'Monitor arms & stands', 'Projectors']),
-      group('Storage', ['External drives', 'USB flash drives', 'Memory card readers']),
-      group('Networking & power', ['Routers & mesh Wi-Fi', 'Wi-Fi adapters', 'USB hubs & docks', 'UPS & surge protection']),
-      group('Workspace', ['Laptop bags & sleeves', 'Laptop stands', 'Headsets & microphones', 'Printers & ink']),
+      group('Workspace', ['USB hubs & docks', 'Laptop bags & sleeves', 'Laptop stands', 'UPS & surge protection', 'Printers & ink']),
     ],
-    feature: { eyebrow: 'Computer accessories', title: 'Everything around the screen, sorted.', image: '/images/laptop.png', alt: 'Illustrative graphite laptop', position: '30% 50%' },
+    feature: { eyebrow: 'Computer accessories', title: 'Everything around the screen, sorted.', image: '/images/laptop.png', position: '30% 50%' },
   },
   {
-    slug: 'gaming', label: 'Gaming', icon: 'gamepad',
+    slug: 'gaming-accessories', label: 'Gaming Accessories', icon: 'gamepad',
     groups: [
-      group('Consoles', ['PlayStation', 'Xbox', 'Nintendo Switch', 'Handheld gaming PCs']),
-      group('Games', ['PlayStation games', 'Xbox games', 'Nintendo games']),
-      group('Console accessories', ['Controllers', 'Gaming headsets', 'Charging stations', 'Racing wheels', 'VR headsets']),
-      group('PC gaming', ['Gaming keyboards', 'Gaming mice', 'Mouse pads', 'Gaming monitors', 'Gaming chairs', 'Streaming gear']),
+      group('Console accessories', ['Controllers', 'Charging stations', 'Racing wheels', 'VR headsets']),
+      group('PC gaming', ['Gaming keyboards', 'Gaming mice', 'Mouse pads', 'Gaming monitors', 'Gaming chairs']),
+      group('Audio & streaming', ['Gaming headsets', 'Streaming gear']),
     ],
-    feature: { eyebrow: 'Gaming', title: 'Consoles, controllers and a better setup.', image: '/images/gaming.png', alt: 'Illustrative graphite game controller', position: '50% 50%' },
+    feature: { eyebrow: 'Gaming accessories', title: 'Controllers, headsets and a better setup.', image: '/images/gaming.png', position: '50% 50%' },
+  },
+  {
+    slug: 'audio-devices', label: 'Audio Devices', icon: 'headphones',
+    groups: [
+      group('Headphones', ['Wireless earbuds', 'Over-ear headphones', 'Neckbands', 'Wired earphones']),
+      group('Speakers', ['Bluetooth speakers', 'Soundbars', 'Party speakers']),
+      group('Recording', ['Microphones', 'Audio interfaces']),
+    ],
+    feature: { eyebrow: 'Audio devices', title: 'Sound for the commute, the desk and the room.', image: '/images/audio.png', position: '50% 50%' },
+  },
+  {
+    slug: 'storage-networking', label: 'Storage & Networking', icon: 'router',
+    groups: [
+      group('Storage', ['External drives', 'Internal SSDs', 'Hard drives', 'USB flash drives', 'Memory cards']),
+      group('Networking', ['Routers & mesh Wi-Fi', 'Range extenders', 'Network switches', 'Wi-Fi adapters']),
+      group('Cables & accessories', ['Network cables', 'Card readers']),
+    ],
+    feature: { eyebrow: 'Storage & networking', title: 'Room for your files and a faster connection.' },
   },
 ];
 
@@ -65,18 +89,33 @@ export const announcement = {
   id: 'preview-2026-12',
   message: 'Smartphones, computers, accessories and gaming, with optional repair services.',
   link: { label: 'About repairs', route: 'repairs' },
-  note: 'Storefront preview',
+  note: '',
 };
 
 export const accountLinks = [
   { label: 'My orders', route: 'account', section: 'orders' },
   { label: 'Repair requests', route: 'account', section: 'repairs' },
   { label: 'Wishlist', route: 'wishlist' },
-  { label: 'Account settings', route: 'account', section: 'settings' },
+  { label: 'Account settings', route: 'account', section: 'profile' },
 ];
 
 export function findCategory(slug) {
   return navCategories.find(category => category.slug === slug) || null;
+}
+
+/** Which specification set a category uses. Staff choose it for categories they add; by default it is the category's own. */
+export const templateOf = slug => findCategory(slug)?.template || slug;
+
+const designed = new Map(navCategories.map(category => [category.slug, category]));
+/**
+ * Puts the published categories (GET /site) in place of the list above, in the
+ * same array. Icons and panel pictures stay with the design; a category added
+ * by staff gets a plain icon and panel.
+ */
+export function applyCategories(categories) {
+  navCategories.splice(0, navCategories.length, ...categories.map(({ slug, label, template, groups }) => ({
+    icon: 'package', feature: { eyebrow: label, title: label }, ...designed.get(slug), slug, label, template, groups,
+  })));
 }
 
 export function findSubcategory(categorySlug, subSlug) {

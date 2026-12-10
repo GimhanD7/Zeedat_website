@@ -9,6 +9,9 @@ import { useToastStore, toast, TOAST_LIMIT } from '../src/store/toastStore.js';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const tokens = read('../src/styles/tokens.css');
 const components = read('../src/styles/design-system.css');
+// Module stylesheets that must follow the same token rules as the design system.
+const moduleSheets = ['navigation.css', 'footer.css', 'home.css', 'catalogue.css', 'product.css', 'compare.css', 'cart.css', 'account.css', 'care.css', 'company.css', 'admin.css'].map(name => [name, read(`../src/styles/${name}`)]);
+const allComponentCss = [components, ...moduleSheets.map(([, css]) => css)].join('\n');
 
 function tokenValue(name) {
   const match = new RegExp(String.raw`${name}:\s*(#[0-9A-Fa-f]{6})`).exec(tokens);
@@ -39,9 +42,16 @@ test('radius tokens stay within 4-8px and components never hardcode larger radii
     const px = Number(new RegExp(String.raw`--radius-${size}:\s*(\d+)px`).exec(tokens)[1]);
     assert.ok(px >= 4 && px <= 8, `--radius-${size} is ${px}px`);
   }
-  const hardcoded = [...components.matchAll(/border-radius:\s*([^;]+);/g)].map(match => match[1])
+  const hardcoded = [...allComponentCss.matchAll(/border-radius:\s*([^;]+);/g)].map(match => match[1])
     .filter(value => !value.trim().split(/\s+/).every(part => part === '0' || /^var\(--radius-(sm|md|lg|round)\)$/.test(part)));
   assert.deepEqual(hardcoded, []);
+});
+
+test('module stylesheets use colour tokens, never raw colour values', () => {
+  for (const [name, css] of moduleSheets) {
+    const raw = css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) || [];
+    assert.deepEqual(raw, [], `${name} hardcodes colours`);
+  }
 });
 
 test('text and action colour pairs meet WCAG AA contrast', () => {
@@ -57,6 +67,11 @@ test('text and action colour pairs meet WCAG AA contrast', () => {
     ['black on orange (promo badge)', tokenValue('--color-black'), tokenValue('--color-orange'), 4.5],
     ['silver on black (muted inverse text)', tokenValue('--color-silver'), tokenValue('--color-black'), 4.5],
     ['silver on carbon (toast message)', tokenValue('--color-silver'), tokenValue('--color-carbon'), 4.5],
+    ['orange error text on black (dark-section forms)', tokenValue('--color-orange'), tokenValue('--color-black'), 4.5],
+    ['white on carbon (newsletter, care panel)', white, tokenValue('--color-carbon'), 4.5],
+    ['yellow on carbon (care wordmark)', tokenValue('--color-yellow'), tokenValue('--color-carbon'), 4.5],
+    ['carbon on difference highlight (comparison rows)', tokenValue('--color-carbon'), tokenValue('--color-yellow-tint'), 4.5],
+    ['muted text on difference highlight', tokenValue('--color-stone-700'), tokenValue('--color-yellow-tint'), 4.5],
     ['orange focus ring on white', tokenValue('--color-orange'), white, 3],
     ['orange focus ring on black', tokenValue('--color-orange'), tokenValue('--color-black'), 3],
   ];
@@ -111,4 +126,10 @@ test('toast store queues, limits and dismisses notifications', () => {
   assert.throws(() => toast.show({}), TypeError);
   useToastStore.getState().clear();
   assert.equal(useToastStore.getState().toasts.length, 0);
+});
+
+test('main.jsx loads global styles before the app and has no top-level await, which would change the style order in the build', () => {
+  const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
+  assert.ok(main.indexOf("'./styles/global.css'") < main.indexOf("'./App.jsx'"));
+  assert.doesNotMatch(main, /^(const .*= )?await /m);
 });

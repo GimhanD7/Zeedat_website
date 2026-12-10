@@ -1,19 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Wrench } from 'lucide-react';
 import { navCategories } from '../../config/navigation.js';
-import { sampleBrands } from '../../mocks/brands.js';
-import { brandHref, brandsHref, categoryHref, repairsHref } from '../../utils/routes.js';
+import { MENU_BRANDS, getBrands } from '../../services/brandService.js';
+import { useSiteStore } from '../../store/siteStore.js';
+import { brandsHref, categoryHref, hrefFor } from '../../utils/routes.js';
+import { DiagonalAccent } from '../ui/index.js';
 import useHashChange from '../../hooks/useHashChange.js';
 
 const OPEN_DELAY = 120;
+
+/** Splits long names over two balanced lines ("Computer / Accessories") so all categories fit the bar. */
+function BarLabel({ text }) {
+  if (text.length <= 12 || !text.includes(' ')) return <span className="zd-mega__label">{text}</span>;
+  const spaces = [...text.matchAll(/ /g)].map(match => match.index);
+  const split = spaces.reduce((best, index) => (Math.abs(index - text.length / 2) < Math.abs(best - text.length / 2) ? index : best));
+  return <span className="zd-mega__label">{text.slice(0, split)}{' '}<br />{text.slice(split + 1)}</span>; // the space keeps the accessible name "Desktop Computers"
+}
 const CLOSE_DELAY = 250;
 
-const menus = [
-  ...navCategories.map(category => ({ id: category.slug, label: category.label, category })),
-  { id: 'brands', label: 'Brands' },
+/** The category's links come from the catalogue; its banner is CMS content. */
+const menusFor = ({ showBrands, panels }) => [
+  ...navCategories.map(category => ({ id: category.slug, label: category.label, category, panel: panels.find(panel => panel.slug === category.slug) })),
+  ...(showBrands ? [{ id: 'brands', label: 'Brands' }] : []),
 ];
 
-function CategoryPanel({ category, onFollow }) {
+function CategoryPanel({ category, panel, onFollow }) {
   return (
     <div className="zd-mega__layout">
       <div className="zd-mega__main">
@@ -32,19 +43,22 @@ function CategoryPanel({ category, onFollow }) {
           ))}
         </div>
       </div>
-      <a className="zd-mega__feature zd-tone-dark" href={categoryHref(category.slug)} onClick={onFollow} aria-label={`${category.feature.title} Shop ${category.label}`}>
-        <img src={category.feature.image} alt="" loading="lazy" width="560" height="420" style={{ objectPosition: category.feature.position }} />
+      {panel && <a className="zd-mega__feature zd-tone-dark" href={categoryHref(category.slug)} onClick={onFollow} aria-label={`${panel.title} Shop ${category.label}`}>
+        {panel.image
+          ? <img src={panel.image.src} alt="" loading="lazy" width="560" height="420" style={{ objectPosition: category.feature?.position }} />
+          : <span className="zd-mega__feature-mark" aria-hidden="true"><DiagonalAccent variant="solid" /></span>}
         <span className="zd-mega__feature-copy">
-          <span className="zd-eyebrow zd-accent">{category.feature.eyebrow}</span>
-          <span className="zd-mega__feature-title">{category.feature.title}</span>
+          <span className="zd-eyebrow zd-accent">{panel.eyebrow}</span>
+          <span className="zd-mega__feature-title">{panel.title}</span>
           <span className="zd-mega__feature-cta">Explore <ArrowRight size={16} aria-hidden="true" /></span>
         </span>
-      </a>
+      </a>}
     </div>
   );
 }
 
 function BrandsPanel({ onFollow }) {
+  const isSample = useSiteStore(state => state.isSample);
   return (
     <div className="zd-mega__main">
       <div className="zd-mega__head">
@@ -52,9 +66,9 @@ function BrandsPanel({ onFollow }) {
         <a className="zd-mega__all" href={brandsHref()} onClick={onFollow}>View all brands <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
       <ul className="zd-mega__brands">
-        {sampleBrands.map(brand => <li key={brand.slug}><a href={brandHref(brand.slug)} onClick={onFollow}>{brand.name}</a></li>)}
+        {getBrands({ limit: MENU_BRANDS }).map(brand => <li key={brand.slug}><a href={brand.href} onClick={onFollow}>{brand.name}</a></li>)}
       </ul>
-      <p className="zd-caption zd-mega__note">Preview list. Brands will be confirmed with the catalogue.</p>
+      {isSample && <p className="zd-caption zd-mega__note">Sample list. Brands will be confirmed with the catalogue.</p>}
     </div>
   );
 }
@@ -66,6 +80,8 @@ function BrandsPanel({ onFollow }) {
  * between departments, Escape closes and returns focus).
  */
 export default function MegaMenu() {
+  const { navigation, brands } = useSiteStore();
+  const menus = useMemo(() => menusFor({ ...navigation, showBrands: navigation.showBrands && brands.length > 0 }), [navigation, brands]);
   const [openId, setOpenId] = useState(null);
   const navRef = useRef(null);
   const triggerRefs = useRef({});
@@ -138,19 +154,21 @@ export default function MegaMenu() {
                 type="button" className="zd-mega__trigger" aria-expanded={openId === menu.id} aria-controls={`mega-panel-${menu.id}`}
                 onClick={() => toggle(menu.id)} onKeyDown={event => onTriggerKeyDown(event, menu.id, position)}
               >
-                {menu.label}<ChevronDown size={14} aria-hidden="true" />
+                <BarLabel text={menu.label} /><ChevronDown size={14} aria-hidden="true" />
               </button>
             </li>
           ))}
-          <li className="zd-mega__bar-end" onMouseEnter={scheduleClose}>
-            <a className="zd-mega__link" href={repairsHref()}><Wrench size={16} aria-hidden="true" /> Repair services</a>
-          </li>
+          {navigation.links.map((item, index) => (
+            <li key={item.label} className={index ? undefined : 'zd-mega__bar-end'} onMouseEnter={scheduleClose}>
+              <a className="zd-mega__link" href={hrefFor(item.link)}>{item.link.route === 'repairs' && <Wrench size={16} aria-hidden="true" />} <BarLabel text={item.label} /></a>
+            </li>
+          ))}
         </ul>
       </div>
       {menus.map(menu => (
         <div key={menu.id} id={`mega-panel-${menu.id}`} className="zd-mega__panel zd-tone-light" hidden={openId !== menu.id} onMouseEnter={() => clearTimeout(closeTimer.current)}>
           <div className="zd-container">
-            {menu.category ? <CategoryPanel category={menu.category} onFollow={close} /> : <BrandsPanel onFollow={close} />}
+            {menu.category ? <CategoryPanel category={menu.category} panel={menu.panel} onFollow={close} /> : <BrandsPanel onFollow={close} />}
           </div>
         </div>
       ))}

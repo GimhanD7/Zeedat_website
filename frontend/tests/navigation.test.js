@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { navCategories, accountLinks, announcement, findCategory, findSubcategory } from '../src/config/navigation.js';
 import { sampleBrands } from '../src/mocks/brands.js';
-import { sampleSearchProducts } from '../src/mocks/searchIndex.js';
+import { sampleProducts as sampleSearchProducts } from '../src/mocks/products.js';
 import { getSearchSuggestions } from '../src/services/searchService.js';
 import { buildSuggestions, normalize } from '../src/utils/searchSuggestions.js';
 import { addRecentSearch, removeRecentSearch, RECENT_SEARCH_LIMIT } from '../src/utils/recentSearches.js';
@@ -15,29 +15,32 @@ import {
 
 const publicFile = path => new URL(`../public${path}`, import.meta.url);
 
-test('mega menu covers the five agreed departments in order', () => {
-  assert.deepEqual(navCategories.map(category => category.label), ['Smartphones', 'Computers', 'Mobile Accessories', 'Computer Accessories', 'Gaming']);
+test('navigation covers the eight agreed catalogue categories in order', () => {
+  assert.deepEqual(navCategories.map(category => category.label), [
+    'Smartphones', 'Laptops', 'Desktop Computers', 'Mobile Accessories', 'Computer Accessories', 'Gaming Accessories', 'Audio Devices', 'Storage & Networking',
+  ]);
 });
 
-test('navigation taxonomy is well formed: unique slugs, non-empty groups, local feature images', () => {
+test('navigation taxonomy is well formed: unique slugs, non-empty groups, local feature images when set', () => {
   assert.equal(new Set(navCategories.map(category => category.slug)).size, navCategories.length);
   for (const category of navCategories) {
     assert.ok(category.groups.length >= 3, `${category.label} needs at least 3 groups`);
     const slugs = category.groups.flatMap(group => group.links.map(link => link.slug));
     assert.equal(new Set(slugs).size, slugs.length, `${category.label} has duplicate sub-category slugs`);
     for (const group of category.groups) assert.ok(group.links.length > 0, `${category.label} / ${group.title} is empty`);
-    assert.ok(existsSync(publicFile(category.feature.image)), `missing ${category.feature.image}`);
+    assert.ok(category.feature.title, `${category.label} needs a feature title`);
+    if (category.feature.image) assert.ok(existsSync(publicFile(category.feature.image)), `missing ${category.feature.image}`);
   }
 });
 
 test('every navigation link builds a route that parses back to a describable page', () => {
   for (const category of navCategories) {
-    assert.deepEqual(readRoute(categoryHref(category.slug)), { type: 'category', category: category.slug, sub: null });
+    assert.deepEqual(readRoute(categoryHref(category.slug)), { type: 'category', category: category.slug, sub: null, query: '' });
     assert.ok(describeRoute(readRoute(categoryHref(category.slug))));
     for (const group of category.groups) {
       for (const link of group.links) {
         const route = readRoute(categoryHref(category.slug, link.slug));
-        assert.deepEqual(route, { type: 'category', category: category.slug, sub: link.slug });
+        assert.deepEqual(route, { type: 'category', category: category.slug, sub: link.slug, query: '' });
         assert.equal(describeRoute(route).title, link.label);
       }
     }
@@ -53,12 +56,13 @@ test('every navigation link builds a route that parses back to a describable pag
 test('readRoute keeps existing behaviour and rejects malformed paths', () => {
   for (const hash of ['', '#', '#/', '#collection', '#main']) assert.deepEqual(readRoute(hash), { type: 'home' });
   assert.equal(homeHref(), '#/');
-  assert.deepEqual(readRoute(productHref('phone')), { type: 'product', id: 'phone' });
-  for (const hash of ['#/shop', '#/shop/', '#/shop/a/b/c', '#/brands/a/b', '#/cart/x', '#/search/x', '#/account/a/b', '#/nope', '#/shop/%ZZ']) {
+  assert.deepEqual(readRoute(productHref('phone')), { type: 'product', slug: 'phone', variant: null });
+  assert.deepEqual(readRoute('#/shop'), { type: 'shop', query: '' });
+  for (const hash of ['#/shop/', '#/shop/a/b/c', '#/brands/a/b', '#/cart/x', '#/search/x', '#/account/a/b', '#/nope', '#/shop/%ZZ']) {
     assert.equal(readRoute(hash).type, 'not-found', hash);
   }
   assert.equal(describeRoute(readRoute('#/shop/not-a-department')), null);
-  assert.equal(describeRoute(readRoute('#/shop/gaming/not-a-sub')), null);
+  assert.equal(describeRoute(readRoute('#/shop/gaming-accessories/not-a-sub')), null);
   assert.equal(describeRoute(readRoute('#/brands/unknown-brand')), null);
   assert.equal(describeRoute(readRoute('#/account/unknown')), null);
 });
@@ -129,9 +133,10 @@ test('recent searches de-duplicate, trim, cap and ignore noise', () => {
   assert.equal(addRecentSearch([], 'x'.repeat(200))[0].length, 80);
 });
 
-test('helpers resolve known departments and reject unknown ones', () => {
-  assert.equal(findCategory('gaming').label, 'Gaming');
+test('helpers resolve known categories and reject unknown ones', () => {
+  assert.equal(findCategory('gaming-accessories').label, 'Gaming Accessories');
+  assert.equal(findCategory('gaming'), null, 'the old department slug is gone');
   assert.equal(findCategory('toys'), null);
-  assert.equal(findSubcategory('computers', 'memory-ram').label, 'Memory (RAM)');
+  assert.equal(findSubcategory('desktop-computers', 'memory-ram').label, 'Memory (RAM)');
   assert.throws(() => hrefFor({ route: 'nowhere' }));
 });

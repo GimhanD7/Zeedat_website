@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, ChevronDown, Heart, Search, ShoppingBag, Wrench } from 'lucide-react';
+import { ArrowRight, ChevronDown, CircleHelp, Heart, Search, ShoppingBag, Wrench } from 'lucide-react';
 import { Drawer } from '../ui/index.js';
 import { accountLinks, navCategories } from '../../config/navigation.js';
-import { sampleBrands } from '../../mocks/brands.js';
-import { accountHref, brandHref, brandsHref, cartHref, categoryHref, hrefFor, repairsHref, wishlistHref } from '../../utils/routes.js';
+import { MENU_BRANDS, getBrands } from '../../services/brandService.js';
+import { accountHref, brandsHref, cartHref, categoryHref, hrefFor, infoHref, wishlistHref } from '../../utils/routes.js';
 import { categoryIcons } from './icons.js';
+import { useAuthStore } from '../../store/authStore.js';
+import { useSiteStore } from '../../store/siteStore.js';
 
 function Disclosure({ id, label, icon: Icon, expanded, onToggle, children }) {
   return (
@@ -25,6 +27,8 @@ function Disclosure({ id, label, icon: Icon, expanded, onToggle, children }) {
 export default function MobileMenu({ open, onClose, onOpenSearch }) {
   const [expanded, setExpanded] = useState(null);
   const toggle = id => setExpanded(current => (current === id ? null : id));
+  const user = useAuthStore(state => state.user);
+  const { navigation: { showBrands, links }, brands, isSample } = useSiteStore();
 
   return (
     <Drawer open={open} onClose={onClose} side="left" title="Menu" closeLabel="Close menu" className="zd-mobile-menu">
@@ -47,26 +51,34 @@ export default function MobileMenu({ open, onClose, onOpenSearch }) {
                 ))}
               </Disclosure>
             ))}
-            <Disclosure id="mobile-brands" label="Brands" expanded={expanded === 'brands'} onToggle={() => toggle('brands')}>
+            {showBrands && brands.length > 0 && <Disclosure id="mobile-brands" label="Brands" expanded={expanded === 'brands'} onToggle={() => toggle('brands')}>
               <a className="zd-mobile-menu__all" href={brandsHref()}>View all brands <ArrowRight size={16} aria-hidden="true" /></a>
-              <ul className="zd-mobile-menu__brands">{sampleBrands.map(brand => <li key={brand.slug}><a href={brandHref(brand.slug)}>{brand.name}</a></li>)}</ul>
-              <p className="zd-caption">Preview list. Brands will be confirmed with the catalogue.</p>
-            </Disclosure>
+              <ul className="zd-mobile-menu__brands">{getBrands({ limit: MENU_BRANDS }).map(brand => <li key={brand.slug}><a href={brand.href}>{brand.name}</a></li>)}</ul>
+              {isSample && <p className="zd-caption">Sample list. Brands will be confirmed with the catalogue.</p>}
+            </Disclosure>}
           </ul>
         </nav>
 
         <ul className="zd-mobile-menu__shortcuts">
-          <li><a href={repairsHref()}><Wrench size={20} aria-hidden="true" /> Repair services</a></li>
+          {links.map(item => <li key={item.label}><a href={hrefFor(item.link)}>{item.link.route === 'repairs' ? <Wrench size={20} aria-hidden="true" /> : <ArrowRight size={20} aria-hidden="true" />} {item.label}</a></li>)}
           <li><a href={wishlistHref()}><Heart size={20} aria-hidden="true" /> Wishlist</a></li>
           <li><a href={cartHref()}><ShoppingBag size={20} aria-hidden="true" /> Cart</a></li>
+          <li><a href={infoHref('support')}><CircleHelp size={20} aria-hidden="true" /> Customer support</a></li>
         </ul>
 
         <section className="zd-mobile-menu__account" aria-labelledby="mobile-account-title">
           <h3 id="mobile-account-title" className="zd-mobile-menu__group-title">Your account</h3>
-          <div className="zd-mobile-menu__account-actions">
-            <a className="zd-button zd-button--block" href={accountHref('sign-in')}>Sign in</a>
-            <a className="zd-button zd-button--outline zd-button--block" href={accountHref('register')}>Create account</a>
-          </div>
+          {user ? (
+            <div className="zd-mobile-menu__account-actions">
+              <p className="zd-mobile-menu__signed-in">Signed in as <strong>{user.firstName}</strong></p>
+              <a className="zd-button zd-button--block" href={accountHref()}>My account</a>
+            </div>
+          ) : (
+            <div className="zd-mobile-menu__account-actions">
+              <a className="zd-button zd-button--block" href={accountHref('sign-in')}>Sign in</a>
+              <a className="zd-button zd-button--outline zd-button--block" href={accountHref('register')}>Create account</a>
+            </div>
+          )}
           <ul>{accountLinks.map(link => <li key={link.label}><a href={hrefFor(link)}>{link.label}</a></li>)}</ul>
         </section>
       </div>

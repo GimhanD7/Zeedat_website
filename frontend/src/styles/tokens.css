@@ -21,10 +21,12 @@
   /* Neutral support shades derived for UI chrome (borders, muted text) */
   --color-graphite: #2A2A2A;   /* raised surface on black */
   --color-stone-700: #55564F;  /* muted text, 7:1 on white */
+  --color-stone-500: #8A8B85;  /* comparison series in charts, 3.4:1 on white */
   --color-stone-300: #D9D9D2;  /* default border on light */
   --color-stone-200: #E8E8E1;  /* skeleton base, hover fill */
   --color-stone-100: #F1F1EB;  /* subtle fill */
   --color-orange-ink: #B23A1C; /* orange darkened for text and error states, 5.6:1 on white */
+  --color-yellow-tint: #FDF7D2; /* pale brand yellow: marks differing comparison rows */
 
   /* Semantic roles */
   --color-text: var(--color-carbon);
@@ -34,6 +36,7 @@
   --color-surface: var(--color-white);
   --color-surface-alt: var(--color-pearl);
   --color-surface-sunken: var(--color-stone-100);
+  --color-highlight: var(--color-yellow-tint);
   --color-surface-inverse: var(--color-black);
   --color-surface-inverse-raised: var(--color-carbon);
   --color-border: var(--color-stone-300);
@@ -46,6 +49,7 @@
   --color-promo-text: var(--color-black);
   --color-danger: var(--color-orange-ink);
   --color-overlay: rgb(0 0 0 / 0.64);
+  --color-scrim: rgb(0 0 0 / 0.36);     /* lighter veil behind the mega menu */
 
   /* Typography */
   --font-heading: 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -96,6 +100,7 @@
   --control-height-sm: 2.25rem; /* 36 */
   --control-height: 2.75rem;    /* 44: minimum touch target */
   --control-height-lg: 3.25rem; /* 52 */
+  --bottom-nav-height: 61px;    /* phone bottom navigation bar (60px + border); bars stack above it */
 
   /* Radius: subtle, 4-8px only */
   --radius-sm: 4px;
@@ -106,6 +111,7 @@
   /* Elevation: reserved for floating layers, never for resting cards */
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.06);
   --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.18);
+  --shadow-header: 0 6px 16px rgb(0 0 0 / 0.18); /* sticky header once the page scrolls */
 
   /* Focus */
   --focus-color: var(--color-orange);
@@ -121,6 +127,7 @@
 
   /* Layering */
   --z-header: 20;
+  --z-sticky-bar: 30; /* catalogue comparison tray */
   --z-drawer: 60;
   --z-modal: 70;
   --z-toast: 80;
