@@ -1,12 +1,10 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import MainLayout from './layouts/MainLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ProductDetailsPage from './pages/ProductDetailsPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import useStorefrontRoute from './hooks/useStorefrontRoute.js';
 import { products, filterProducts } from './services/catalog.js';
-
-const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
 export default function App() {
   const [category, setCategory] = useState('All tech');
@@ -18,14 +16,6 @@ export default function App() {
   function browseCategory(nextCategory) {
     setCategory(nextCategory);
     setQuery('');
-  }
-
-  if (route.type === 'admin') {
-    return (
-      <Suspense fallback={null}>
-        <AdminApp section={route.section} />
-      </Suspense>
-    );
   }
 
   let page;

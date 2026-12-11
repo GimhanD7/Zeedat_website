@@ -64,23 +64,10 @@ Under **Settings → Secrets and variables → Actions → Variables**, only add
 | `FTP_PROTOCOL` | `ftps` | Fallback to `ftp` only if FTPS is blocked |
 | `FTP_PORT` | `21` | Non-standard FTP port |
 
-### 4. Production PHP version, `.env`, and First Admin Account
+### 4. Production PHP version & `.env`
 
 1. In cPanel → **Select PHP Version** (or **MultiPHP Manager**), ensure `zeedat.lk` uses **PHP 8.2+** with `pdo` and `pdo_mysql` enabled.
-2. Create `/home/<cpanel-user>/public_html/backend/.env` once via cPanel File Manager with permission `600`:
-   ```env
-   APP_ENV=production
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_DATABASE=your_database_name
-   DB_USERNAME=your_database_user
-   DB_PASSWORD='your_database_password'
-   ADMIN_SETUP_TOKEN='choose-a-one-time-setup-code'
-   ```
-   The pipeline explicitly excludes `.env` so production credentials are never overwritten or deleted.
-3. Open `https://zeedat.lk/admin` (or `https://zeedat.lk/#/admin`), enter your name, email, password (10+ characters), and your `ADMIN_SETUP_TOKEN` to create the `admin_users` table and your owner account.
-4. Once signed in, remove `ADMIN_SETUP_TOKEN` from `public_html/backend/.env` (setup also permanently locks itself once any admin exists).
-   - Manual SQL migration is also tracked in `database/migrations/202612110001_create_admin_users.sql`.
+2. Create `/home/<cpanel-user>/public_html/backend/.env` once via cPanel File Manager with permission `600`, using `backend/.env.example` as a template. The pipeline explicitly excludes `.env` so production credentials are never overwritten or deleted.
 
 ## Triggering a deployment
 
