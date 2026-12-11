@@ -5,8 +5,8 @@ final class AdminAuthController
 {
     private static function isSetupTokenConfigured(): bool
     {
-        $token = getenv('ADMIN_SETUP_TOKEN');
-        return is_string($token) && trim($token) !== '';
+        $token = envValue('ADMIN_SETUP_TOKEN');
+        return $token !== null && trim($token) !== '';
     }
 
     private static function isTableMissingException(PDOException $error): bool
@@ -122,8 +122,8 @@ final class AdminAuthController
             return;
         }
 
-        $expectedToken = getenv('ADMIN_SETUP_TOKEN');
-        if (!is_string($expectedToken) || trim($expectedToken) === '') {
+        $expectedToken = envValue('ADMIN_SETUP_TOKEN');
+        if ($expectedToken === null || trim($expectedToken) === '') {
             jsonResponse([
                 'error' => [
                     'code' => 'SETUP_DISABLED',
@@ -313,7 +313,7 @@ final class AdminAuthController
                     'databaseStatus' => 'connected',
                     'databaseVersion' => $dbVersion,
                     'phpVersion' => PHP_VERSION,
-                    'environment' => getenv('APP_ENV') ?: 'production',
+                    'environment' => envValue('APP_ENV', 'production') ?? 'production',
                     'setupTokenStillActive' => self::isSetupTokenConfigured(),
                 ],
                 'modules' => [
