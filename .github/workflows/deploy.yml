@@ -1,0 +1,205 @@
+name: Deploy to zeedat.lk (Namecheap)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      skip_health_check:
+        description: 'Skip live HTTPS health check after upload'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-zeedat
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    name: Test & build release bundles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build frontend for production
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '/api' }}
+        run: npm run build
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_mysql
+
+      - name: Lint PHP files
+        run: |
+          find backend deploy -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Smoke-test API locally
+        run: |
+          php -S 127.0.0.1:8000 -t backend/public backend/public/index.php >/tmp/php-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.25
+          done
+
+          BODY=$(curl -fsS http://127.0.0.1:8000/api/health)
+          echo "Health response: $BODY"
+          echo "$BODY" | grep -q '"status":"ok"'
+          echo "$BODY" | grep -q '"service":"zeedat-api"'
+
+      - name: Stage cPanel frontend and backend bundles
+        run: |
+          mkdir -p stage/frontend stage/backend
+          cp -R frontend/dist/. stage/frontend/
+          cp deploy/cpanel/.htaccess stage/frontend/.htaccess
+          cp deploy/cpanel/api-entry.php stage/frontend/api-entry.php
+
+          cp -R backend/. stage/backend/
+          find stage/backend -type f \( -name '.env' -o -name '.env.*' \) ! -name '.env.example' -delete
+
+          test -f stage/frontend/index.html
+          test -f stage/frontend/.htaccess
+          test -f stage/frontend/api-entry.php
+          test -f stage/backend/public/index.php
+
+      - name: Upload frontend bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-bundle
+          path: stage/frontend
+          include-hidden-files: true
+          retention-days: 1
+
+      - name: Upload backend bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-bundle
+          path: stage/backend
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    name: Deploy to Namecheap cPanel
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL || 'https://zeedat.lk' }}
+    steps:
+      - name: Validate required Namecheap FTP secrets
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add FTP_SERVER, FTP_USERNAME, and FTP_PASSWORD under Settings -> Secrets and variables -> Actions. See docs/deployment.md."
+            exit 1
+          fi
+
+      - name: Download frontend bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-bundle
+          path: deploy-frontend
+
+      - name: Download backend bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-bundle
+          path: deploy-backend
+
+      - name: Verify staged bundles
+        run: |
+          test -f deploy-frontend/index.html
+          test -f deploy-frontend/.htaccess
+          test -f deploy-frontend/api-entry.php
+          test -f deploy-backend/public/index.php
+
+      - name: Deploy PHP backend outside web root
+        uses: SamKirkland/FTP-Deploy-Action@v4
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          port: ${{ vars.FTP_PORT || 21 }}
+          security: loose
+          local-dir: ./deploy-backend/
+          server-dir: ${{ vars.CPANEL_BACKEND_DIR || '/zeedat-backend/' }}
+          state-name: .ftp-deploy-sync-state-backend.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .env
+            **/.env
+            **/.env.*
+
+      - name: Deploy Vite frontend to public_html
+        uses: SamKirkland/FTP-Deploy-Action@v4
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          port: ${{ vars.FTP_PORT || 21 }}
+          security: loose
+          local-dir: ./deploy-frontend/
+          server-dir: ${{ vars.CPANEL_PUBLIC_DIR || '/public_html/' }}
+          state-name: .ftp-deploy-sync-state-frontend.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .well-known/**
+            cgi-bin/**
+            .htaccess.bak
+            error_log
+
+      - name: Verify live site and API health
+        if: ${{ !inputs.skip_health_check }}
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://zeedat.lk' }}
+        run: |
+          sleep 3
+          echo "Checking $SITE_URL/ ..."
+          curl -fsSL --retry 3 --retry-delay 5 "$SITE_URL/" >/dev/null
+
+          echo "Checking $SITE_URL/api/health ..."
+          HEALTH=$(curl -fsSL --retry 3 --retry-delay 5 "$SITE_URL/api/health")
+          echo "Live API response: $HEALTH"
+          echo "$HEALTH" | grep -q '"status":"ok"'
+          echo "$HEALTH" | grep -q '"service":"zeedat-api"'
