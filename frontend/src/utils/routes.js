@@ -15,6 +15,7 @@ export const cartHref = () => '#/cart';
 export const wishlistHref = () => '#/wishlist';
 export const repairsHref = () => '#/repairs';
 export const accountHref = section => (section ? `#/account/${enc(section)}` : '#/account');
+export const adminHref = section => (section ? `#/admin/${enc(section)}` : '#/admin');
 export { productHref };
 
 /** Resolves config link objects such as { route: 'account', section: 'orders' }. */
@@ -27,6 +28,7 @@ export function hrefFor({ route, section, slug } = {}) {
     case 'wishlist': return wishlistHref();
     case 'repairs': return repairsHref();
     case 'account': return accountHref(section);
+    case 'admin': return adminHref(section);
     default: throw new Error(`Unknown route: ${route}`);
   }
 }
@@ -50,6 +52,7 @@ export function readRoute(hash = '') {
     case 'brands': return third ? { type: 'not-found' } : second ? { type: 'brand', slug: second } : { type: 'brands' };
     case 'search': return second ? { type: 'not-found' } : { type: 'search', query: (new URLSearchParams(queryString).get('q') || '').trim() };
     case 'account': return third ? { type: 'not-found' } : { type: 'account', section: second || null };
+    case 'admin': return third ? { type: 'not-found' } : { type: 'admin', section: second || null };
     case 'cart': case 'wishlist': case 'repairs': return second ? { type: 'not-found' } : { type: first };
     default: return { type: 'not-found' };
   }
