@@ -61,7 +61,7 @@ An older `.env` with `ADMIN_SETUP_TOKEN`: delete that line. It is no longer used
 
 ### 3. PHP
 
-cPanel > **Select PHP Version** (or MultiPHP Manager): PHP **8.2 or newer** with `pdo_mysql`, `mbstring` and `fileinfo`. Under its options set `upload_max_filesize` to at least `8M` and `post_max_size` to `24M`.
+cPanel > **Select PHP Version** (or MultiPHP Manager): PHP **8.2 or newer** with `mbstring`, `fileinfo` and the MySQL driver. If the list has `nd_pdo_mysql`, tick that one and untick `pdo_mysql`; otherwise use `pdo_mysql`. Under its options set `upload_max_filesize` to at least `8M` and `post_max_size` to `24M`.
 
 Prefer **Select PHP Version**. MultiPHP Manager writes its choice into `public_html/.htaccess`, and a deployment that changes that file removes it.
 
@@ -146,6 +146,7 @@ Variables are only needed when the hosting differs from the defaults:
 | Site opens, but lists say "couldn't load"; `/api/v1/site` answers 500 | Wrong name, user or password in `.env`, the user is not added to the database, or `database.sql` was not imported |
 | "500" everywhere | PHP older than 8.2. Read cPanel > Errors |
 | `/api/v1/site` answers 404 | An old backend is still online: look at the last Deploy run |
+| The shop opens, but staff sign-in says "Something went wrong" | Releases before 2026-12-11 needed `nd_pdo_mysql` (step 3): plain `pdo_mysql` can return numbers as text |
 | Sign-in doesn't stay | The address is not `https://` |
 | "This page could not be shown" | Reload once: an update may have been published while the page was open. If it returns, pass on the "Technical detail" line |
 | Sign-in answers 401 | Wrong details, or no staff account for that email: step 4, or `password:set` |

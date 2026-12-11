@@ -3,10 +3,12 @@
  *   node --test "backend/tests/*.test.mjs"
  */
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { ROOT, startDatabase, toolsAvailable } from './support/database.mjs';
+import { promisify } from 'node:util';
+import { PHP, ROOT, startDatabase, toolsAvailable } from './support/database.mjs';
 
 const skip = toolsAvailable ? false : 'MariaDB tools not found. Set MYSQL_BIN.';
 const read = file => readFile(path.join(ROOT, file), 'utf8');
@@ -96,4 +98,13 @@ test('rules the database enforces by itself', { skip }, async () => {
 test('settings stay inside one request: the API never writes to the server process environment', async () => {
   const files = (await readdir(path.join(ROOT, 'backend'), { recursive: true })).filter(name => name.endsWith('.php'));
   for (const name of files) assert.doesNotMatch((await read(path.join('backend', name))).replace(/^\s*(\*|\/\/).*$/gm, ''), /\bputenv\s*\(/, name);
+});
+
+test('numbers arrive as numbers on hosts whose PHP returns them as text', { skip }, async () => {
+  const code = `require 'backend/config/bootstrap.php'; use Zeedat\\Utils\\Db;
+    Db::pdo()->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, true);
+    echo json_encode([Db::one("SELECT r.id, r.slug, COUNT(*) AS total, CAST(1.50 AS DECIMAL(12,2)) AS price, NULL AS none, '007' AS code FROM roles r WHERE r.slug = 'owner' GROUP BY r.id, r.slug"),
+      Db::value('SELECT COUNT(*) FROM roles'), Db::column('SELECT id FROM roles ORDER BY id LIMIT 2'), Db::value('SELECT id FROM roles WHERE id = 0'), Db::value('SELECT UNIX_TIMESTAMP(created_at) FROM sessions LIMIT 1')]);`;
+  const { stdout } = await promisify(execFile)(PHP, ['-r', code], { cwd: ROOT, env: db.env });
+  assert.deepEqual(JSON.parse(stdout), [{ id: 1, slug: 'owner', total: 1, price: '1.50', none: null, code: '007' }, 5, [1, 2], null, null]);
 });

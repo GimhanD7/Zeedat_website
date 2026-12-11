@@ -14,7 +14,11 @@ use PDOStatement;
  */
 final class Db
 {
+    private const WHOLE = ['TINY', 'SHORT', 'INT24', 'LONG', 'LONGLONG', 'YEAR'];
+    private const FRACTION = ['FLOAT', 'DOUBLE'];
+
     private static ?PDO $pdo = null;
+    private static ?bool $numbersAsText = null;
 
     public static function pdo(): PDO
     {
@@ -39,24 +43,58 @@ final class Db
     /** @return list<array<string, mixed>> */
     public static function all(string $sql, array $params = []): array
     {
-        return self::run($sql, $params)->fetchAll();
+        $statement = self::run($sql, $params);
+        return self::typed($statement, $statement->fetchAll());
     }
 
     public static function one(string $sql, array $params = []): ?array
     {
-        return self::run($sql, $params)->fetch() ?: null;
+        $statement = self::run($sql, $params);
+        $row = $statement->fetch();
+        return $row ? self::typed($statement, [$row])[0] : null;
     }
 
     public static function value(string $sql, array $params = []): mixed
     {
-        $value = self::run($sql, $params)->fetchColumn();
-        return $value === false ? null : $value;
+        $row = self::one($sql, $params);
+        return $row ? reset($row) : null;
     }
 
     /** @return list<mixed> */
     public static function column(string $sql, array $params = []): array
     {
-        return self::run($sql, $params)->fetchAll(PDO::FETCH_COLUMN);
+        return array_map(fn (array $row) => reset($row), self::all($sql, $params));
+    }
+
+    /**
+     * Some hosts' PHP (pdo_mysql without mysqlnd) returns every number as text,
+     * which strict types refuse. There, the columns that hold numbers are turned
+     * back into numbers. DECIMAL stays text everywhere: see Money.
+     */
+    private static function typed(PDOStatement $statement, array $rows): array
+    {
+        self::$numbersAsText ??= !is_int(self::pdo()->query('SELECT 1')->fetchColumn());
+        if (!self::$numbersAsText || !$rows) {
+            return $rows;
+        }
+        $types = [];
+        for ($index = 0; $index < $statement->columnCount(); $index++) {
+            $column = $statement->getColumnMeta($index);
+            $types[$column['name']] = $column['native_type'] ?? '';
+        }
+        foreach ($rows as &$row) {
+            foreach ($row as $name => $value) {
+                if (!is_string($value)) {
+                    continue;
+                }
+                if (in_array($types[$name] ?? '', self::WHOLE, true)) {
+                    $row[$name] = (int) $value;
+                } elseif (in_array($types[$name] ?? '', self::FRACTION, true)) {
+                    $row[$name] = (float) $value;
+                }
+            }
+        }
+        return $rows;
     }
 
     public static function insert(string $table, array $row): int

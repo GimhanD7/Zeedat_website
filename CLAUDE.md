@@ -86,12 +86,13 @@ Local database note: XAMPP provides MariaDB 10.4, not MySQL 8. Write SQL that ru
 - Images: run `npm run images` after adding/changing `public/images/*.png` (WebP variants + `src/generated/image-variants.json`); render with `ResponsiveImage`. The four renders are concept images: alt text starts with "Concept image".
 - Installed: Tailwind v4 (`tw:` prefix, no preflight; `tailwind.css` is imported after `global.css`), Lucide React, Zustand, React Router 7, Axios, sharp (dev).
 - `main.jsx` imports global styles before `App`, so page stylesheets load after the design system. Keep that order.
-- Tests: `frontend/tests/`, 191 passing (`npm test`); `backend/tests/`, 40 passing. Browser checks (headless Edge scripts, not in the repo) cover every module.
+- Tests: `frontend/tests/`, 191 passing (`npm test`); `backend/tests/`, 41 passing. Browser checks (headless Edge scripts, not in the repo) cover every module.
 - Git: `main` is the live branch and has more than one contributor; fetch before starting. Commit and push only when the owner asks.
 
 ## Backend and integration rules
 
 - Layers: route → controller (no rules) → validation → service (rules, transactions, audit) → model (reads). Prepared statements only.
+- Read rows only through `Db::one/all/value/column`: some hosts return numbers as text, and these turn them back (tested).
 - Read settings only with `Env::get()`; never `putenv()` (tested): it is shared by simultaneous requests.
 - The server decides prices, discounts, totals, stock and permissions. Never use a figure or a role the client sent; the expected total is only compared.
 - Every admin route names its permission (`can`). Every change checks `version`, writes inside `Db::transaction` and adds an audit entry there.
