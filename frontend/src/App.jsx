@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import CataloguePage from './pages/CataloguePage.jsx';
@@ -59,8 +60,12 @@ import { PAYMENT_RETURN_PATH } from './services/paymentService.js';
 /** /admin renders the staff dashboard (src/admin/); every other path is the storefront. */
 export default function App() {
   const { pathname } = useLocation();
-  if (!/^\/admin(\/|$)/.test(pathname)) return <StorefrontApp />;
-  return <Suspense fallback={<PageLoading />}><AdminApp /></Suspense>;
+  const isAdmin = /^\/admin(\/|$)/.test(pathname);
+  return (
+    <AppErrorBoundary resetKey={pathname}>
+      {isAdmin ? <Suspense fallback={<PageLoading />}><AdminApp /></Suspense> : <StorefrontApp />}
+    </AppErrorBoundary>
+  );
 }
 
 /**

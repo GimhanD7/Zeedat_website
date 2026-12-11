@@ -147,6 +147,8 @@ Variables are only needed when the hosting differs from the defaults:
 | "500" everywhere | PHP older than 8.2. Read cPanel > Errors |
 | `/api/v1/site` answers 404 | An old backend is still online: look at the last Deploy run |
 | Sign-in doesn't stay | The address is not `https://` |
+| "This page could not be shown" | Reload once: an update may have been published while the page was open. If it returns, pass on the "Technical detail" line |
+| Sign-in answers 401 | Wrong details, or no staff account for that email: step 4, or `password:set` |
 | Image upload fails | The upload limits in step 3 |
 | "Something went wrong" with a reference | Search for that reference in `public_html/error_log` or cPanel > Errors |
 

@@ -66,6 +66,11 @@ const PAGES = {
 export default function AdminApp() {
   // Staff who go on to the store see the content, menus and settings they just changed.
   useEffect(() => () => { loadSite(); }, []);
+  // Browser translation moves text out of React's hands, which can break the page while staff work.
+  useEffect(() => {
+    document.documentElement.translate = false;
+    return () => { document.documentElement.translate = true; };
+  }, []);
   return (
     <Routes>
       {/* Shown inside the content editor's preview frame, without the admin layout. */}

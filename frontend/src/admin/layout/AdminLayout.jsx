@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import AppErrorBoundary from '../../components/AppErrorBoundary.jsx';
 import { Button, ErrorState, Skeleton, Toaster } from '../../components/ui/index.js';
 import { isMockAdminBackend } from '../../services/adminService.js';
 import { useAdminStore } from '../../store/adminStore.js';
@@ -42,7 +43,7 @@ export default function AdminLayout() {
         {isMockAdminBackend
           ? <p className="ad-notice"><strong>Sample data.</strong> Nothing here is real. Changes last until you reload the page and never reach the store.</p>
           : session.isSample && <p className="ad-notice"><strong>Sample records.</strong> Products, prices and orders are samples until the store owner marks them as real in Settings. Your changes are saved.</p>}
-        <main id="admin-main" className="ad-main" tabIndex={-1}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></main>
+        <main id="admin-main" className="ad-main" tabIndex={-1}><AppErrorBoundary resetKey={pathname}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></AppErrorBoundary></main>
       </div>
       <RecordDrawer />
       <SessionEndedDialog />
