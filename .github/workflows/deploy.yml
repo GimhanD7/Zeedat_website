@@ -151,7 +151,7 @@ jobs:
           test -f deploy-backend/public/index.php
 
       - name: Deploy PHP backend outside web root
-        uses: SamKirkland/FTP-Deploy-Action@v4
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -170,7 +170,7 @@ jobs:
             **/.env.*
 
       - name: Deploy Vite frontend to public_html
-        uses: SamKirkland/FTP-Deploy-Action@v4
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
