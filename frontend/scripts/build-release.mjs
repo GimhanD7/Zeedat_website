@@ -1,11 +1,11 @@
 /*
- * Builds the files for a cPanel host:
+ * Builds what goes on the cPanel host (public_html). Used by npm run release and
+ * by .github/workflows/deploy.yml, so both publish exactly the same files:
  *
- *   npm run release
- *
- *   release/1-zeedat-app.zip    API, migrations and settings template. Extract in the cPanel home folder
- *   release/2-public_html.zip   the website. Extract in the website's folder
- *   release/3-database.sql      tables, settings and categories for a NEW database (phpMyAdmin import)
+ *   release/site/               the website, .htaccess and the API bridge -> public_html/
+ *   release/backend/            the PHP API with its migrations           -> public_html/backend/
+ *   release/zeedat-website.zip  both together, for an upload by hand
+ *   release/database.sql        tables, settings and categories for a NEW database (phpMyAdmin import)
  *
  * Always a live build: values from frontend/.env for this computer (sample data,
  * a test WhatsApp number) are not used, and the script stops when sample records,
@@ -83,16 +83,20 @@ execFileSync(process.execPath, [at('frontend/node_modules/vite/bin/vite.js'), 'b
 const load = (prefix, files) => files.map(file => ({ name: prefix + file.name, data: readFileSync(file.path) }));
 const website = [
   ...load('', listFiles(at('frontend/dist'), name => name.endsWith('.gitkeep'))),
-  ...load('', listFiles(at('deploy/cpanel/public_html'))),
+  { name: '.htaccess', data: readFileSync(at('deploy/cpanel/.htaccess')) },
+  { name: 'api-entry.php', data: readFileSync(at('deploy/cpanel/api-entry.php')) },
   { name: 'media/.htaccess', data: readFileSync(at('backend/public/media/.htaccess')) },
 ];
 
 // 2. The API. Never the local .env, uploads, private files, tests or sample data.
+// backend/public/.htaccess opens that folder for other set-ups: here nothing below /backend may open.
+const skipped = name => /^(tests|public\/media)(\/|$)/.test(name) || /(^|\/)(\.env.*|\.gitkeep|.*\.log|error_log)$/.test(name)
+  || ['.htaccess', 'public/.htaccess'].includes(name) || (name.startsWith('storage/') && name !== 'storage/.htaccess');
 const app = [
-  ...load('zeedat-app/backend/', listFiles(at('backend'), name => /^(tests|public\/media)(\/|$)/.test(name) || /(^|\/)(\.env.*|\.gitkeep|.*\.log|error_log)$/.test(name) || (name.startsWith('storage/') && name !== 'storage/.htaccess'))),
-  { name: 'zeedat-app/backend/env-production.txt', data: readFileSync(at('deploy/cpanel/env-production.txt')) },
-  ...load('zeedat-app/database/migrations/', listFiles(at('database/migrations'), name => !name.endsWith('.sql'))),
-  { name: 'zeedat-app/.htaccess', data: Buffer.from('Require all denied\n') },
+  ...load('', listFiles(at('backend'), skipped)),
+  { name: '.htaccess', data: readFileSync(at('deploy/cpanel/backend.htaccess')) },
+  { name: 'env-production.txt', data: readFileSync(at('deploy/cpanel/env-production.txt')) },
+  ...load('database/migrations/', listFiles(at('database/migrations'), name => !name.endsWith('.sql'))),
 ];
 
 // 3. Stop when something that must stay here would leave.
@@ -101,7 +105,7 @@ const testNumber = localEnv.match(/^VITE_WHATSAPP_NUMBER=(\d{8,15})/m)?.[1];
 const forbidden = ['SAMPLE-001', 'Preview2026', 'DEMO10', 'DB_PASSWORD', ...(testNumber ? [testNumber] : [])];
 const problems = website.flatMap(({ name, data }) => (/\.(js|css|html)$/.test(name) ? forbidden.filter(text => data.includes(text)).map(text => `${name} contains ${text}`) : []));
 for (const { name } of [...website, ...app]) if (/(^|\/)\.env|\.map$|seed\.sql/.test(name)) problems.push(`${name} must not be published`);
-for (const need of ['index.html', '.htaccess', 'api/index.php', 'api/.htaccess', 'media/.htaccess']) if (!website.some(file => file.name === need)) problems.push(`${need} is missing`);
+for (const need of ['index.html', '.htaccess', 'api-entry.php', 'media/.htaccess']) if (!website.some(file => file.name === need)) problems.push(`${need} is missing`);
 const schema = readFileSync(at('database/schema/schema.sql'), 'utf8');
 for (const file of readdirSync(at('database/migrations'))) if (file.endsWith('.sql') && !schema.includes(`'${path.basename(file, '.sql')}'`)) problems.push(`schema.sql has no ${file}: run "php backend/bin/console.php schema:build"`);
 // A new database also gets the store's categories, or every menu link would be empty. Nothing else comes from the seed file.
@@ -113,8 +117,15 @@ if (problems.length) {
 }
 
 rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT);
-for (const [name, data] of [['1-zeedat-app.zip', zip(app)], ['2-public_html.zip', zip(website)], ['3-database.sql', `${schema}\n-- ---------- Categories (edit them in the admin) ----------\n\n${categories}\n`]]) {
+for (const [folder, files] of [['site', website], ['backend', app]]) {
+  for (const { name, data } of files) {
+    const target = path.join(OUT, folder, name);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, data);
+  }
+}
+const database = `${schema}\n-- ---------- Categories (edit them in the admin) ----------\n\n${categories}\n`;
+for (const [name, data] of [['zeedat-website.zip', zip([...website, ...app.map(file => ({ ...file, name: `backend/${file.name}` }))])], ['database.sql', database]]) {
   writeFileSync(path.join(OUT, name), data);
   console.log(`release/${name}  ${(data.length / 1024 / 1024).toFixed(2)} MB`);
 }

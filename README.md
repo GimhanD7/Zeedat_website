@@ -59,7 +59,7 @@ node --test "backend/tests/*.test.mjs"   # starts its own temporary database
 
 ## Put it online
 
-`cd frontend`, then `npm run release`. Follow [docs/deployment.md](docs/deployment.md).
+A push to `main` publishes to zeedat.lk. Set up the server first: [docs/deployment.md](docs/deployment.md).
 
 ## Folders
 

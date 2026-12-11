@@ -25,7 +25,9 @@ final class MigrationService
 
     private static function folder(): string
     {
-        return dirname(__DIR__, 2) . '/database';
+        // A release carries the migrations inside the backend folder, where the web can't reach them.
+        $released = dirname(__DIR__) . '/database';
+        return is_dir($released) ? $released : dirname(__DIR__, 2) . '/database';
     }
 
     /** @return list<array{version: string, name: string, sql: string, checksum: string}> */

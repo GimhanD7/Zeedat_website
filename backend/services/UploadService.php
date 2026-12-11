@@ -84,6 +84,8 @@ final class UploadService
     /** Public images (products and website). The web server serves this folder at /media and never runs anything in it. */
     public static function mediaFolder(): string
     {
-        return rtrim(Env::get('MEDIA_PATH', dirname(__DIR__) . '/public/media'), '/\\');
+        // On the server "backend" is inside the website's folder, next to its public "media" folder.
+        $hosted = dirname(__DIR__, 2) . '/media';
+        return rtrim(Env::get('MEDIA_PATH', is_file("{$hosted}/.htaccess") ? $hosted : dirname(__DIR__) . '/public/media'), '/\\');
     }
 }

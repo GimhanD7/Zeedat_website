@@ -1,22 +1,47 @@
-# ZEEDAT website. Goes next to index.html in the website's folder (public_html).
-# cPanel adds its own PHP lines below these when you choose a PHP version: keep them.
+# ZEEDAT Apache / LiteSpeed rules for public_html on Namecheap cPanel
 Options -Indexes
 DirectoryIndex index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # HTTPS only. The certificate check (AutoSSL) must still work over HTTP.
+  RewriteBase /
+
+  # Allow Namecheap AutoSSL / Let's Encrypt HTTP-01 validation without redirect
+  RewriteRule ^\.well-known/ - [L]
+
+  # Force HTTPS on production (zeedat.lk)
   RewriteCond %{HTTPS} !=on
-  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
-  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
-  # Hidden files are never served.
-  RewriteRule (^|/)\.(?!well-known/) - [F]
+
+  # Block access to hidden dotfiles and directories (except .well-known)
+  RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+
+  # Block all direct HTTP access to the backend directory and its .env/source files
+  RewriteRule ^backend(/.*)?$ - [F,L]
+
+  # Route /api and /api/* requests to the PHP backend bridge
+  RewriteRule ^api(/.*)?$ api-entry.php [L,QSA]
+
+  # Short address for staff
+  RewriteRule ^admin/?$ /#/admin [R=302,NE,L]
+
+  # Serve existing static files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Any other page address opens the website. A missing file stays a 404.
+  RewriteCond %{REQUEST_URI} !^/(assets|images|logo|media)/
+  RewriteRule ^ index.html [L]
 </IfModule>
 
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
+
+  # The API sends its own headers, so these are for the page only.
   <FilesMatch "\.html$">
+    # Always revalidated, so new deployments take effect immediately
     Header set Cache-Control "no-cache"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
     Header set X-Frame-Options "SAMEORIGIN"
@@ -24,7 +49,8 @@ DirectoryIndex index.html
     # Maps are the only outside content. Add a payment provider here when one is connected.
     Header set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' https://www.openstreetmap.org https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
   </FilesMatch>
-  # Files in /assets change their name when their content changes.
+
+  # Files in /assets change their name when their content changes
   SetEnvIf Request_URI "^/assets/" ZEEDAT_ASSET
   SetEnvIf Request_URI "^/(images|logo)/" ZEEDAT_IMAGE
   Header set Cache-Control "public, max-age=31536000, immutable" env=ZEEDAT_ASSET

@@ -45,7 +45,7 @@ Numbered `.sql` migrations run by `backend/bin/console.php`, a generated `schema
 
 ### Deployment (cPanel/Apache)
 
-The contents of `frontend/dist/` go to `public_html/`. `backend/` stays outside it with its `.env`, and `public_html/api/index.php` is one line that loads it. Uploaded images go to `public_html/media/`. HTTPS is required. Details: [deployment.md](deployment.md). Not yet tried on a hosting account (Module 18).
+Every push to `main` publishes to zeedat.lk through GitHub Actions. The website goes to `public_html/`, the API to `public_html/backend/` behind two `.htaccess` locks, uploaded images to `public_html/media/` and private files to a folder outside it. HTTPS is required. Details: [deployment.md](deployment.md).
 
 ## Module roadmap
 
@@ -69,7 +69,7 @@ The contents of `frontend/dist/` go to `public_html/`. `backend/` stays outside 
 | 15 | Database | **Done (2026-12-10).** Migrations, schema, sample seeds, console commands, tests on a throwaway database. See `docs/database.md` |
 | 16 | REST API | **Done (2026-12-10).** Layered PHP API under `/api/v1` with sessions, CSRF, permissions, rate limits, transactions, audit log and tests. See `docs/api.md` |
 | 17 | Integration | **Done (2026-12-10).** Axios client, storefront, accounts, cart and wishlist sync, orders, repairs and admin on the API, staff sign-in, Staff and Settings pages. See `docs/integration.md` |
-| 18 | Production deployment | **Package ready (2026-12-10):** `npm run release`, web rules in `deploy/cpanel/`, guide in [deployment.md](deployment.md). Tried on a local Apache, not yet on a hosting account. SEO addresses and analytics are open |
+| 18 | Production deployment | **Package ready (2026-12-10):** `npm run release` and automatic publishing from `main`, guide in [deployment.md](deployment.md). Tried on a local Apache; the full store is not live yet. SEO addresses and analytics are open |
 
 ## Open decisions (need owner input)
 

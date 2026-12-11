@@ -1,139 +1,158 @@
-# Putting ZEEDAT online with cPanel (Module 18)
+# Deployment guide: zeedat.lk (Namecheap cPanel)
 
-## 1. Make the files
+Every push to `main` tests the project, builds it, uploads it to cPanel over FTPS and checks the live site. The server needs a one-time set-up first: **database, `.env`, PHP version, owner account**.
 
-On the computer with the project:
+> Do the one-time set-up (steps 1 to 4) **before** the full store reaches `main`. Until the database is connected, the shop opens but its lists and the admin can't load.
 
-```bash
-cd frontend
-npm run release
-```
+## Workflows
 
-This writes three files to `release/` (Git ignores the folder):
+| Workflow | File | Runs on | What it does |
+|---|---|---|---|
+| CI | `.github/workflows/ci.yml` | Pull requests to `main`, pushes to other branches, by hand | Frontend tests, release build, PHP syntax, API smoke test. Publishes nothing |
+| Deploy | `.github/workflows/deploy.yml` | Push to `main`, by hand | The same, then uploads and checks the live site |
 
-| File | What it is | Where it goes |
-|---|---|---|
-| `1-zeedat-app.zip` | The PHP API, database updates and the settings template | Your cPanel home folder |
-| `2-public_html.zip` | The website visitors see | The website's folder, usually `public_html` |
-| `3-database.sql` | Empty tables, basic settings and the store's categories | Imported once, in phpMyAdmin |
+Both build with `npm run release` (`frontend/scripts/build-release.mjs`). It stops when sample records, secrets or private files would be published. The same command on a computer makes the files for an upload by hand.
 
-There are no sample products, sample people or passwords in them. The script stops if it finds any.
+The live check fails with a clear message when the files are online but the database isn't connected, or when `/backend` can be opened from the web.
 
-## 2. Check the hosting
-
-- PHP **8.2** or newer 8.x, with `pdo_mysql`, `mbstring`, `fileinfo` and `openssl`.
-- MySQL 8.0.16+ or MariaDB 10.4+.
-- Apache or LiteSpeed with `.htaccess` (normal on cPanel).
-- A domain with a working HTTPS certificate: **cPanel > SSL/TLS Status > Run AutoSSL**. Sign-in does not work without HTTPS.
-
-Already have a website in `public_html`? Download a backup first (**cPanel > Backup**) and move the old files away.
-
-## 3. Create the database
-
-1. **cPanel > MySQL Databases** (or the Database Wizard). Create a database, for example `zeedat`. cPanel adds your account name: `account_zeedat`.
-2. Create a user with a strong generated password. Keep the password for step 5.
-3. Add the user to the database with **All privileges**.
-4. Open **phpMyAdmin**, select the new empty database, then **Import > 3-database.sql > Go**.
-
-Import this file only once, into an empty database.
-
-## 4. Upload the files
-
-In **cPanel > File Manager**, click **Settings** and tick **Show hidden files**.
-
-1. Open the home folder (the one that contains `public_html`). Upload `1-zeedat-app.zip` and **Extract** it there. You now have `zeedat-app` **beside** `public_html`, not inside it.
-2. Open `public_html`. Upload `2-public_html.zip` and extract it there. `index.html` must be directly in `public_html`.
-3. Delete both zip files from the server.
+## Server layout
 
 ```text
-/home/account/
-  zeedat-app/        private: API code, .env, repair photos
-    backend/
-    database/
-  public_html/       public
-    index.html  .htaccess  assets/  images/  logo/
-    api/             passes requests to zeedat-app
-    media/           uploaded product images
+/home/<cpanel-user>/
+├── zeedat-private/          # Repair photos (STORAGE_PATH). Created by the API
+└── public_html/
+    ├── .htaccess            # HTTPS, blocks /backend/*, sends /api/* to api-entry.php, security headers
+    ├── api-entry.php        # Bridges /api/* to ./backend/public/index.php
+    ├── index.html  assets/  images/  logo/
+    ├── media/               # Uploaded product images. Deployments never remove them
+    └── backend/             # PHP REST API
+        ├── .htaccess        # Require all denied (second lock)
+        ├── .env             # Made once on the server. Deployments never touch it
+        ├── env-production.txt   # Template for .env
+        └── database/migrations/
 ```
 
-Site on an addon domain or subdomain? Use that domain's folder instead of `public_html`. It must be directly in the home folder, beside `zeedat-app`. If it is deeper, correct the path in `api/index.php`.
+zeedat.lk as an **addon domain**: its folder may be `/zeedat.lk/` instead of `/public_html/`. Use that folder in every step, and set the variables in step 5.
 
-## 5. Enter the settings
+## One-time set-up
 
-1. Go to `zeedat-app/backend`. Rename `env-production.txt` to `.env`.
-2. Edit it and replace every `CHANGE_ME`: the domain, database name, user and password, and your cPanel account name in the two folder paths.
-3. Right-click `.env` > **Change Permissions** > `0600`.
+### 1. Database
 
-## 6. Choose the PHP version
+1. cPanel > **MySQL Databases**: create a database and a user with a strong generated password, and add the user to the database with **All privileges**.
+2. **phpMyAdmin** > select the new **empty** database > **Import** > `database.sql` > **Go**. Make that file with `npm run release` (`release/database.sql`). It holds tables, settings and the store's categories, and no products or people. Import it once only.
 
-**After** extracting: **cPanel > MultiPHP Manager** (or **Select PHP Version**) > your domain > PHP 8.2 or newer. cPanel may write a few lines into `public_html/.htaccess`. Leave them there.
+A database that already has the earlier `admin_users` table: use a new, empty one instead. The full store has its own staff accounts.
 
-## 7. Create your owner account
+### 2. Settings
 
-**With cPanel > Terminal:**
+1. File Manager > **Settings** > tick **Show hidden files**.
+2. In `public_html/backend` (create the folder if it isn't there), create a file called `.env`. Copy the text of `deploy/cpanel/env-production.txt` into it and replace every `CHANGE_ME`.
+3. Set its permissions to `0600`.
+
+| Setting | Value |
+|---|---|
+| `DB_DATABASE`, `DB_USERNAME` | The full names cPanel shows, for example `account_zeedat` |
+| `DB_PASSWORD` | In quotes. It can't be empty in production |
+| `STORAGE_PATH` | A folder outside `public_html` |
+| `MAIL_FROM` | An address that exists in cPanel > Email Accounts |
+| `MEDIA_PATH` | Not needed: `public_html/media` is found by itself |
+
+An older `.env` with `ADMIN_SETUP_TOKEN`: delete that line. It is no longer used.
+
+### 3. PHP
+
+cPanel > **Select PHP Version** (or MultiPHP Manager): PHP **8.2 or newer** with `pdo_mysql`, `mbstring` and `fileinfo`. Under its options set `upload_max_filesize` to at least `8M` and `post_max_size` to `24M`.
+
+Prefer **Select PHP Version**. MultiPHP Manager writes its choice into `public_html/.htaccess`, and a deployment that changes that file removes it.
+
+### 4. Owner account
+
+This needs the backend files on the server, so do it right after the first deployment. cPanel > **Terminal**:
 
 ```bash
-php ~/zeedat-app/backend/bin/console.php migrate:status
-php ~/zeedat-app/backend/bin/console.php staff:create --email=YOU@EXAMPLE.COM --first=NAME --last=SURNAME --role=owner
+php ~/public_html/backend/bin/console.php migrate:status
+php ~/public_html/backend/bin/console.php staff:create --email=YOU@EXAMPLE.COM --first=NAME --last=SURNAME --role=owner
 ```
 
-The first command must list every line as `applied`. The second asks for a password: at least 10 characters, with letters and numbers.
+The first command lists every line as `applied`. The second asks for a password: at least 10 characters, with letters and numbers.
 
-**Without Terminal:** in **cPanel > Cron Jobs**, add this command to run every minute, with a temporary password (no `%` or `'` in it) and your account name:
+Without Terminal: cPanel > **Cron Jobs**, every minute, with a temporary password (no `%` or `'` in it):
 
 ```bash
-echo 'TEMPORARY-PASSWORD-1' | php /home/ACCOUNT/zeedat-app/backend/bin/console.php staff:create --email=YOU@EXAMPLE.COM --first=NAME --last=SURNAME --role=owner
+echo 'TEMPORARY-PASSWORD-1' | php /home/ACCOUNT/public_html/backend/bin/console.php staff:create --email=YOU@EXAMPLE.COM --first=NAME --last=SURNAME --role=owner
 ```
 
-After one or two minutes **delete the cron job**, sign in, and change the password from your profile menu straight away. If `php` is an old version there, use `/opt/cpanel/ea-php82/root/usr/bin/php`.
+Delete the cron job after a minute or two, sign in and change the password at once.
 
-## 8. Check that it works
+### 5. GitHub settings for the upload
+
+Already done if the Deploy workflow has run before. **Repository > Settings > Secrets and variables > Actions**.
+
+| Secret | Value |
+|---|---|
+| `FTP_SERVER` | The FTP host, for example `ftp.zeedat.lk` |
+| `FTP_USERNAME` | The full FTP user name, for example `deploy@zeedat.lk`. Its directory is the cPanel home folder |
+| `FTP_PASSWORD` | The FTP password |
+
+Variables are only needed when the hosting differs from the defaults:
+
+| Variable | Default |
+|---|---|
+| `CPANEL_PUBLIC_DIR` | `/public_html/` (addon domain: `/zeedat.lk/`) |
+| `CPANEL_BACKEND_DIR` | `/public_html/backend/` (addon domain: `/zeedat.lk/backend/`) |
+| `SITE_URL` | `https://zeedat.lk` |
+| `FTP_PROTOCOL`, `FTP_PORT` | `ftps`, `21` |
+| `VITE_MAP_PROVIDER`, `VITE_GOOGLE_MAPS_KEY` | Empty: store maps are links only |
+
+`VITE_API_BASE_URL` is no longer read: the site always calls `/api/v1` on its own domain, which the sign-in cookie needs.
+
+## Publish
+
+1. Back up the database (phpMyAdmin > Export) and `public_html`.
+2. Open a pull request to `main` and wait for **CI** to turn green.
+3. Merge it. **Deploy** starts by itself; follow it under **Actions**.
+4. When the release has a new file in `database/migrations/`, run `php ~/public_html/backend/bin/console.php migrate` in Terminal.
+
+**By hand instead:** `npm run release`, then extract `release/zeedat-website.zip` inside `public_html`. Pause the Deploy workflow if it still publishes an older `main`.
+
+## Check the live site
 
 | Open | You should see |
 |---|---|
-| `http://yourdomain` | It changes to `https://` |
-| `https://yourdomain/api/health` | `"status":"ok"`: PHP and the files are right |
-| `https://yourdomain/api/v1/site` | A long text, not an error: the database is right |
-| `https://yourdomain/zeedat-app/backend/.env` | An error page, **never** your settings |
-| `https://yourdomain/#/admin` | The staff sign-in |
+| `https://zeedat.lk/api/health` | `"status":"ok"`: PHP and the files are right |
+| `https://zeedat.lk/api/v1/site` | A long text: the database is connected |
+| `https://zeedat.lk/backend/.env` | Forbidden, **never** your settings |
+| `https://zeedat.lk/admin` | **Staff sign-in** |
 
-## 9. Set up the shop
-
-In the admin, in this order:
+## Set up the shop
 
 1. **Website content > Contact and social media:** phone, email and WhatsApp number. Save and publish.
-2. **Products > Brands**, then **Products:** your real products, prices, photos and stock, by hand or by CSV.
-3. **Website content > Homepage:** choose the featured products. Turn off sections you don't need, such as the newsletter (sign-up is not connected). Publish.
+2. **Products:** brands first, then real products, prices, photos and stock, by hand or by CSV.
+3. **Website content > Homepage:** choose featured products and turn off what you don't need, such as the newsletter.
 4. **Settings:** choose the ways to pay, then tick **Accept orders on the website**.
-5. Place one real test order, send it on WhatsApp, find it under **Orders**, and cancel it so the stock returns.
+5. Place one test order, send it on WhatsApp, find it under **Orders** and cancel it so the stock returns.
 
-## 10. Keep it running
+## Keep it running
 
-- **Daily clean-up.** Cron job, once a day: `php /home/ACCOUNT/zeedat-app/backend/bin/console.php clean`
-- **Backups.** Every week, and before every update: the database (phpMyAdmin > Export), `public_html/media`, `zeedat-app/backend/storage` and `zeedat-app/backend/.env`. Keep a copy away from the server.
-- **Password emails** need the address in `MAIL_FROM` to exist. Turn on SPF and DKIM in **cPanel > Email Deliverability**, or they may land in spam.
-
-## Updating later
-
-1. Back up the database.
-2. Run `npm run release` and extract the two zips over the old files. Your `.env`, uploads and data stay: the zips never contain them.
-3. Choose the PHP version again if the site shows PHP code or an error (the new `.htaccess` replaces cPanel's lines).
-4. Run `php ~/zeedat-app/backend/bin/console.php migrate`. **Do not import `3-database.sql` again.**
+- **Daily:** a cron job `php /home/ACCOUNT/public_html/backend/bin/console.php clean`.
+- **Weekly, and before each release:** back up the database, `public_html/media`, `zeedat-private` and `public_html/backend/.env`. Keep a copy away from the server.
+- **Emails:** turn on SPF and DKIM in cPanel > Email Deliverability.
 
 ## If something is wrong
 
 | Problem | Usual cause |
 |---|---|
-| Blank page or "500" everywhere | PHP older than 8.2 (step 6). Read **cPanel > Errors** |
-| Site opens, but lists say "couldn't load" | Database name, user or password in `.env`, or the user is not added to the database |
-| "404" at `/api/health` | `public_html/api/.htaccess` is missing. Show hidden files and extract again |
+| "Database setup required" | An old build from before the full store. Deploy again and reload with Ctrl + F5 |
+| Site opens, but lists say "couldn't load"; `/api/v1/site` answers 500 | Wrong name, user or password in `.env`, the user is not added to the database, or `database.sql` was not imported |
+| "500" everywhere | PHP older than 8.2. Read cPanel > Errors |
+| `/api/v1/site` answers 404 | An old backend is still online: look at the last Deploy run |
 | Sign-in doesn't stay | The address is not `https://` |
-| Image upload fails | Wrong `MEDIA_PATH`, or the hosting's upload limit is below 8 MB (**MultiPHP INI Editor**: `upload_max_filesize` 8M, `post_max_size` 24M) |
-| "Something went wrong" with a reference | Search for that reference in the error log (`public_html/api/error_log` or **cPanel > Errors**) |
+| Image upload fails | The upload limits in step 3 |
+| "Something went wrong" with a reference | Search for that reference in `public_html/error_log` or cPanel > Errors |
 
-## What the package was tested on
+## What was tested
 
-The zips were installed exactly like this on a local Apache with HTTPS, PHP 8.2 and MariaDB 10.4, in production mode with an empty shop. They have **not** been tried on a cPanel account yet, so do step 8 carefully.
+The released files were installed in this layout on a local Apache with HTTPS, PHP 8.2 and MariaDB 10.4, in production mode with an empty shop. The combined version has **not** run on Namecheap or through GitHub Actions yet.
 
 ## Not included yet
 

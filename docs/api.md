@@ -196,7 +196,7 @@ Guest orders are never added to an account by email alone, because nobody has pr
 
 ## Hosting
 
-Keep `backend/` outside `public_html` and expose only a one-line `public_html/api/index.php` that requires `backend/public/index.php`. The layout, and how the site calls the API, are in [integration.md](integration.md). Run `php backend/bin/console.php clean` once a day.
+On the server `backend/` is inside `public_html` behind two `.htaccess` locks, and `api-entry.php` passes `/api` requests to it. See [deployment.md](deployment.md). Run `php backend/bin/console.php clean` once a day.
 
 ## Adding an endpoint
 

@@ -34,7 +34,13 @@ try {
     header('Cache-Control: no-store');
     header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
     $router = new Router(require dirname(__DIR__) . '/routes/api.php', '/api/v1');
-    $response = $path === '/api/health' ? Response::json(['status' => 'ok', 'service' => 'zeedat-api']) : $router->handle(Request::capture());
+    if ($path !== '/api/health') {
+        $response = $router->handle(Request::capture());
+    } elseif (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+        $response = Response::json(['status' => 'ok', 'service' => 'zeedat-api']); // deployments check this: no database needed
+    } else {
+        throw new ApiError(405, 'method-not-allowed', 'This address does not support that request.', [], ['Allow' => 'GET']);
+    }
 } catch (ApiError $error) {
     $response = Response::error($error);
 } catch (Throwable $error) {
