@@ -86,7 +86,7 @@ Local database note: XAMPP provides MariaDB 10.4, not MySQL 8. Write SQL that ru
 - Images: run `npm run images` after adding/changing `public/images/*.png` (WebP variants + `src/generated/image-variants.json`); render with `ResponsiveImage`. The four renders are concept images: alt text starts with "Concept image".
 - Installed: Tailwind v4 (`tw:` prefix, no preflight; `tailwind.css` is imported after `global.css`), Lucide React, Zustand, React Router 7, Axios, sharp (dev).
 - `main.jsx` imports global styles before `App`, so page stylesheets load after the design system. Keep that order.
-- Tests: `frontend/tests/`, 190 passing (`npm test`); `backend/tests/`, 40 passing. Browser checks (headless Edge scripts, not in the repo) cover every module.
+- Tests: `frontend/tests/`, 191 passing (`npm test`); `backend/tests/`, 40 passing. Browser checks (headless Edge scripts, not in the repo) cover every module.
 - Git: `main` is the live branch and has more than one contributor; fetch before starting. Commit and push only when the owner asks.
 
 ## Backend and integration rules
@@ -111,6 +111,7 @@ Local database note: XAMPP provides MariaDB 10.4, not MySQL 8. Write SQL that ru
 - `.zd-visually-hidden` text inside a horizontal scroller needs a positioned ancestor (`position: relative` on the list), or it widens the page and phones zoom out.
 - Sample promotions (`compareAt`) may exist only on products the homepage does not feature (tested).
 - Scroll-triggered UI (sticky bars): use a rAF-throttled scroll listener, not IntersectionObserver alone; a fast scroll can jump an element past the viewport without an intersection change.
+- `components/AppErrorBoundary.jsx` wraps the whole site and each admin page: a render error or missing page file shows a message, never a blank page. Keep both.
 - Build every link with the helpers in `utils/routes.js`; never hand-write `#/...` strings.
 - Saved lists (wishlist, compare, future account lists) store ids only (`{ productId, variantId, addedAt }`), never prices or stock; bump the storage key version and migrate when the shape changes.
 - Comparisons show listed data only: no derived scores, ratings, rankings or "best" labels (tested).
