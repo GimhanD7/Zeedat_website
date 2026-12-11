@@ -82,11 +82,13 @@ jobs:
           cp deploy/cpanel/api-entry.php stage/frontend/api-entry.php
 
           cp -R backend/. stage/backend/
+          cp deploy/cpanel/backend.htaccess stage/backend/.htaccess
           find stage/backend -type f \( -name '.env' -o -name '.env.*' \) ! -name '.env.example' -delete
 
           test -f stage/frontend/index.html
           test -f stage/frontend/.htaccess
           test -f stage/frontend/api-entry.php
+          test -f stage/backend/.htaccess
           test -f stage/backend/public/index.php
 
       - name: Upload frontend bundle artifact
@@ -148,9 +150,10 @@ jobs:
           test -f deploy-frontend/index.html
           test -f deploy-frontend/.htaccess
           test -f deploy-frontend/api-entry.php
+          test -f deploy-backend/.htaccess
           test -f deploy-backend/public/index.php
 
-      - name: Deploy PHP backend outside web root
+      - name: Deploy PHP backend to public_html/backend
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -160,7 +163,7 @@ jobs:
           port: ${{ vars.FTP_PORT || 21 }}
           security: loose
           local-dir: ./deploy-backend/
-          server-dir: ${{ vars.CPANEL_BACKEND_DIR || '/zeedat-backend/' }}
+          server-dir: ${{ vars.CPANEL_BACKEND_DIR || '/public_html/backend/' }}
           state-name: .ftp-deploy-sync-state-backend.json
           exclude: |
             **/.git*
@@ -184,12 +187,13 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+            backend/**
             .well-known/**
             cgi-bin/**
             .htaccess.bak
             error_log
 
-      - name: Verify live site and API health
+      - name: Verify live site, API health, and backend access lock
         if: ${{ !inputs.skip_health_check }}
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://zeedat.lk' }}
@@ -203,3 +207,10 @@ jobs:
           echo "Live API response: $HEALTH"
           echo "$HEALTH" | grep -q '"status":"ok"'
           echo "$HEALTH" | grep -q '"service":"zeedat-api"'
+
+          echo "Checking direct access to /backend/ is blocked (HTTP 403)..."
+          BACKEND_STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/backend/config/database.php")
+          ENV_STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/backend/.env")
+          echo "Direct /backend/config/database.php -> HTTP $BACKEND_STATUS, /backend/.env -> HTTP $ENV_STATUS"
+          test "$BACKEND_STATUS" = "403"
+          test "$ENV_STATUS" = "403"

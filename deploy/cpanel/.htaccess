@@ -14,13 +14,16 @@ Options -Indexes
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
   # Block access to hidden dotfiles and directories (except .well-known)
-  RewriteRule "(^|/)\.(?!well-known/)" - [F]
+  RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+
+  # Block all direct HTTP access to the backend directory and its .env/source files
+  RewriteRule ^backend(/.*)?$ - [F,L]
 
   # Forward Authorization header to PHP under CGI/FastCGI
   RewriteCond %{HTTP:Authorization} .
   RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-  # Route /api and /api/* requests to the non-public PHP backend bridge
+  # Route /api and /api/* requests to the PHP backend bridge
   RewriteRule ^api(/.*)?$ api-entry.php [L,QSA]
 
   # Serve existing static files and directories directly

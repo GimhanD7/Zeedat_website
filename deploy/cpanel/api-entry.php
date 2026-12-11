@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-// Bridge from Apache document root (public_html/) to the non-public backend directory.
-// Keeps backend/.env and PHP source outside the web root on Namecheap cPanel.
+// Bridge from Apache document root (public_html/) to public_html/backend/public/index.php.
+// Direct HTTP access to /backend/* is blocked by .htaccess rules.
 $candidates = [
+    __DIR__ . '/backend/public/index.php',
     dirname(__DIR__) . '/zeedat-backend/public/index.php',
-    dirname(__DIR__, 2) . '/zeedat-backend/public/index.php',
 ];
 
 foreach ($candidates as $entry) {
