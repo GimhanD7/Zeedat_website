@@ -106,6 +106,24 @@ check('every admin route refuses visitors, customers and staff without the permi
   }
 });
 
+check('a registered customer gets into the admin only after the owner role is given in the database', async () => {
+  const details = { firstName: 'New', lastName: 'Owner', email: 'new.owner@example.com', phone: '0771234567', password: 'Testing12345' };
+  const customer = guest();
+  assert.ok((await customer.post('/auth/register', details)).status < 300);
+  const admin = () => new Client(api.url, { area: 'staff' });
+  assert.equal((await admin().signIn(details.email, details.password)).status, 401);
+  // The exact line from the guide, so the guide can't go out of date.
+  const line = (await readFile(path.join(ROOT, 'docs/deployment.md'), 'utf8')).match(/^INSERT IGNORE INTO user_roles.+$/m)[0].trim();
+  await db.sql(line.replace('YOU@EXAMPLE.COM', details.email));
+  const owner = admin();
+  assert.equal((await owner.signIn(details.email, details.password)).status, 200);
+  const session = (await owner.get('/admin/session')).data;
+  assert.equal(session.role.id, 'owner');
+  assert.ok(session.permissions.includes('staff.manage'));
+  await db.sql(`DELETE FROM user_roles WHERE user_id = (SELECT id FROM users WHERE email = '${details.email}')`);
+  await clearLimits();
+});
+
 check('every change needs the CSRF token of its own session', async () => {
   for (const { method, route, needs } of (await routes()).filter(item => item.method !== 'GET' && !item.needs.includes("'csrf' => false"))) {
     const client = route.startsWith('/admin') ? staff.owner : guest();

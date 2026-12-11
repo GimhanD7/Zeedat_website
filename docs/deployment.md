@@ -76,7 +76,18 @@ php ~/public_html/backend/bin/console.php staff:create --email=YOU@EXAMPLE.COM -
 
 The first command lists every line as `applied`. The second asks for a password: at least 10 characters, with letters and numbers.
 
-Without Terminal: cPanel > **Cron Jobs**, every minute, with a temporary password (no `%` or `'` in it):
+**Without Terminal, in phpMyAdmin** (no password is typed into the database):
+
+1. Open `https://zeedat.lk/#/account/register` and register with your own email and a strong password.
+2. phpMyAdmin > the database named in `DB_DATABASE` > **SQL**. Put your email in this line and press **Go**:
+
+```sql
+INSERT IGNORE INTO user_roles (user_id, role_id) SELECT u.id, r.id FROM users u JOIN roles r ON r.slug = 'owner' WHERE u.email = 'YOU@EXAMPLE.COM';
+```
+
+3. It must say **1 row inserted**. Sign in at `https://zeedat.lk/#/admin` with the same email and password. "0 rows" means that email isn't registered in this database, or is already an owner.
+
+Or with cPanel > **Cron Jobs**, every minute, with a temporary password (no `%` or `'` in it):
 
 ```bash
 echo 'TEMPORARY-PASSWORD-1' | php /home/ACCOUNT/public_html/backend/bin/console.php staff:create --email=YOU@EXAMPLE.COM --first=NAME --last=SURNAME --role=owner
